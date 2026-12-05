@@ -4,7 +4,7 @@
 
 ## 公開URL
 
-GitHub Pages で公開しています（初回セットアップ後に README の URL を更新）。
+https://g024c1012.github.io/kanjyou-tests/
 
 ## 含まれる検査
 
