@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>愛着スタイル検査（ECR-R 日本語版）</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee;
+    --accent: #e0567a; --anx: #e05a5a; --avo: #3a86e0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 12px; }
+  h3 { font-size: 1rem; margin: 16px 0 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px 20px; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: none; }
+  .q.unanswered .qt { color: #c03; }
+  .qt { margin-bottom: 8px; }
+  .qt .num { color: var(--muted); margin-right: 6px; font-size: .9rem; }
+  .opts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .opts label { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .65rem; color: var(--muted); padding: 6px 1px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; }
+  .opts input { display: none; }
+  .opts label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opts .v { font-size: 1rem; font-weight: bold; }
+  .nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .scoreline { display: grid; grid-template-columns: 8em 1fr 5em; gap: 8px; align-items: center; margin: 6px 0; }
+  .meter { position: relative; height: 12px; background: var(--line); border-radius: 6px; }
+  .meter > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+  .meter::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #999; }
+  .type { font-size: 1.4rem; font-weight: bold; color: var(--accent); }
+  svg { display: block; margin: 0 auto; max-width: 100%; }
+  textarea { width: 100%; height: 160px; font-family: monospace; font-size: .8rem; }
+  ul.tips li { margin-bottom: 4px; }
+  .hidden { display: none; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="intro">
+    <h1>愛着スタイル検査</h1>
+    <p class="muted">ECR-R：Experiences in Close Relationships – Revised（Fraley, Waller, &amp; Brennan, 2000）日本語訳版 ／ 全36問・約5〜8分</p>
+    <div class="card">
+      <p>恋愛関係における「<b>見捨てられ不安</b>」と「<b>親密さの回避</b>」の2つの軸を測定し、あなたの愛着スタイルを判定します。</p>
+      <ul>
+        <li>特定の相手との関係ではなく、<b>恋愛全般で普段どう感じるか</b>を答えてください。</li>
+        <li>今恋人がいない人は、過去の恋愛や、恋人がいたら自分はどう感じるかを想像して答えてください。</li>
+        <li>回答はこのブラウザ内に自動保存されます（外部送信はしません）。</li>
+      </ul>
+      <button id="start">はじめる</button>
+      <button id="reset" class="ghost hidden">最初からやり直す</button>
+    </div>
+    <p class="muted">ほかの検査は上のメニュー、または <a href="index.html">ホーム</a> からどうぞ。</p>
+  </section>
+
+  <section id="test" class="hidden">
+    <div class="progress">
+      <div class="muted" id="ptext"></div>
+      <div class="bar"><div id="pbar"></div></div>
+    </div>
+    <div class="card" id="qbox"></div>
+    <div class="nav">
+      <button id="prev" class="ghost">← 前へ</button>
+      <button id="next">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1>結果</h1>
+    <div class="card">
+      <div class="muted">あなたの愛着スタイル</div>
+      <div class="type" id="rtype"></div>
+      <div class="scoreline"><div>見捨てられ不安</div><div class="meter"><div id="manx" style="background:var(--anx)"></div></div><div id="sanx"></div></div>
+      <div class="scoreline"><div>親密さの回避</div><div class="meter"><div id="mavo" style="background:var(--avo)"></div></div><div id="savo"></div></div>
+      <p class="muted">スコアは1〜7の平均。中央線（4）を境に高い・低いを判定しています。</p>
+      <div id="plot"></div>
+    </div>
+    <div class="card" id="rdesc"></div>
+    <div class="card muted">
+      ※ 愛着スタイルは本来「4タイプのどれか」ではなく、2つの軸上の連続的な位置で捉えるものです。境界線（4付近）に近い場合は、隣のタイプの特徴も併せ持っていると考えてください。また、愛着スタイルは安定したパートナーとの関係や自己理解によって変化しうるものです。
+    </div>
+    <h2>結果テキスト</h2>
+    <p class="muted">コピーして AI やカウンセラーに渡すと、詳しい解釈を受けられます。</p>
+    <textarea id="rtext" readonly></textarea>
+    <div class="nav">
+      <button id="copy">テキストをコピー</button>
+      <button id="again" class="ghost">回答を見直す</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// [scale, key, text]  scale: "anx" = 見捨てられ不安, "avo" = 親密さの回避 / key: -1 = 逆転項目
+const ANX = [
+  [1, "恋人に嫌われてしまう・好きでいてもらえなくなるのが怖い"],
+  [1, "恋人がいつか離れていってしまうのでは、とよく不安になる"],
+  [1, "恋人は本当は自分のことを好きじゃないのでは、とよく不安になる"],
+  [1, "自分が好きな気持ちほどには、相手は自分のことを好きでいてくれないのでは、と不安になる"],
+  [1, "「相手も自分と同じくらい好きでいてくれたらいいのに」とよく思う"],
+  [1, "恋愛のことで、よく悩んだり考え込んだりする"],
+  [1, "恋人と離れているとき、他の人に気持ちが向いているのでは、と不安になる"],
+  [1, "好きな気持ちを伝えても、相手は同じ気持ちじゃないかも、と怖くなる"],
+  [-1, "恋人に振られるのでは、と心配することはほとんどない"],
+  [1, "恋人と付き合っていると、だんだん自分に自信がなくなってくる"],
+  [-1, "「捨てられたらどうしよう」と心配することはあまりない"],
+  [1, "自分はもっと近づきたいのに、相手はそこまで近づいてきてくれないと感じる"],
+  [1, "恋人の気持ちが、思い当たる理由もないのに冷めてしまうことがある"],
+  [1, "「もっと一緒にいたい」という自分の気持ちが強すぎて、相手に引かれてしまうことがある"],
+  [1, "本当の自分を知られたら、恋人に嫌われるのではと怖い"],
+  [1, "恋人が自分の求めるほど愛情を示してくれなかったり、支えてくれなかったりすると腹が立つ"],
+  [1, "自分は他の人に比べて劣っているのでは、と不安になる"],
+  [1, "恋人は、自分が怒ったときくらいしか自分のことを気にかけてくれないと感じる"],
+];
+const AVO = [
+  [1, "心の奥の本当の気持ちは、恋人にも見せたくない"],
+  [-1, "自分の考えや気持ちを、恋人には気軽に打ち明けられる"],
+  [1, "恋人に頼ったり甘えたりすることに、なんだか抵抗がある"],
+  [-1, "恋人とベッタリ仲良くするのは、全然平気だ"],
+  [1, "恋人に心を開いて、自分をさらけ出すのは落ち着かない"],
+  [1, "恋人とは、あまり深い仲になりすぎないほうがいいと思う"],
+  [1, "恋人が「もっと近くにいたい」という感じで来ると、居心地が悪くなる"],
+  [-1, "恋人と打ち解けるのは、わりと簡単だ"],
+  [-1, "恋人と距離を縮めるのは、自分にとって難しくない"],
+  [-1, "悩みや困りごとは、たいてい恋人に相談する"],
+  [-1, "困ったときは、恋人に頼ると助かる"],
+  [-1, "恋人には、ほとんど何でも話す"],
+  [-1, "いろいろなことを、恋人とよく話し合う"],
+  [1, "恋人との距離が近くなりすぎると、ソワソワして落ち着かなくなる"],
+  [-1, "恋人に頼ることに抵抗はない"],
+  [-1, "恋人には素直に頼れる"],
+  [-1, "「好き」と伝えたりスキンシップをとったりして、恋人に愛情を表すのは簡単だ"],
+  [-1, "恋人は、自分のことや自分がしてほしいことを、ちゃんとわかってくれている"],
+];
+
+const ITEMS = [];
+for (let i = 0; i < 18; i++) {
+  ITEMS.push({ scale: "anx", key: ANX[i][0], text: ANX[i][1] });
+  ITEMS.push({ scale: "avo", key: AVO[i][0], text: AVO[i][1] });
+}
+
+const TYPES = {
+  secure: {
+    name: "安定型", sub: "不安：低 ／ 回避：低",
+    desc: "相手を信頼し、親密になることにも、一人でいることにも抵抗が少ないタイプ。自分の気持ちを素直に伝え、相手に頼ることも頼られることも自然にできます。恋愛関係が安定しやすく、トラブルが起きても話し合いで修復しやすいのが特徴です。",
+    strengths: ["感情が安定していて、一緒にいて安心感を与えられる", "駆け引きをせず、素直に好意や不満を伝えられる", "相手の自由を尊重しつつ親密さも保てる"],
+    cautions: ["不安型・回避型の相手の行動を「理解できない」と感じやすい。相手の不安や距離の取り方は性格の傾向だと捉えると関係がうまくいく", "自分が安定している分、刺激の少なさから「ときめかない」と相手を見送ることがある。安定型同士の関係は長期的に最も満足度が高い"],
+    dating: ["あなたの最大の武器は「安心感」。焦って刺激的なアピールをするより、一貫した態度でいることが長期的な相手には最も響く", "相手選びでは、最初のドキドキより「連絡が一貫しているか」「気持ちを言葉にしてくれるか」を重視すると、良い関係を築きやすい"],
+  },
+  anxious: {
+    name: "不安型（とらわれ型）", sub: "不安：高 ／ 回避：低",
+    desc: "親密さを強く求める一方で、相手の気持ちが離れることへの不安が強いタイプ。恋愛に没頭しやすく、相手の反応（返信の速さ、態度の変化など）に敏感です。愛情深く、相手に尽くせる一方で、不安から確認行動や依存が強まることがあります。",
+    strengths: ["愛情表現が豊かで、相手を大切にする気持ちが強い", "相手の気持ちの変化に敏感で、気配りができる", "関係を良くしようとする努力を惜しまない"],
+    cautions: ["返信が遅い、態度がそっけない、といった小さなサインを「嫌われた」と解釈しやすい", "不安から連絡を重ねたり、気持ちを確かめたりする行動が、相手に重いと受け取られることがある", "回避型の相手に強く惹かれやすい（追う・逃げるの関係が「恋のドキドキ」に感じられる）。しかしこの組み合わせは最も不安定になりやすい"],
+    dating: ["「不安＝相手に問題がある証拠」ではないと知っておく。不安を感じたら、すぐ行動せず一晩おくルールを作る", "連絡頻度や態度が一貫している相手（安定型）を選ぶと、不安は大きく和らぐ。「追いかけたくなる相手」より「安心できる相手」を意識的に選ぶ", "自分の生活（趣味・友人・仕事）を充実させ、恋愛だけに心の比重を置きすぎない"],
+  },
+  avoidant: {
+    name: "回避型（拒絶型）", sub: "不安：低 ／ 回避：高",
+    desc: "自立心が強く、他人に頼ったり深く頼られたりすることに居心地の悪さを感じるタイプ。一人の時間や自由を大切にし、感情を表に出すことは控えめです。関係が深まると、無意識に距離を取ろうとすることがあります。",
+    strengths: ["自立していて、相手に依存しすぎない", "感情に振り回されず、冷静に物事を判断できる", "相手の自由やプライバシーも尊重できる"],
+    cautions: ["関係が親密になるほど、息苦しさを感じて距離を取りたくなる。その結果、相手に「冷たい」「本気じゃない」と受け取られやすい", "相手の欠点が急に気になり出すのは、親密さから逃げたいサインであることが多い", "不安型の相手から強く求められると、ますます離れたくなる悪循環に陥りやすい"],
+    dating: ["距離を取りたくなったら、黙って離れるのではなく「一人の時間が必要なだけで、気持ちは変わっていない」と言葉で伝える。これだけで関係の安定度が大きく変わる", "一人の時間を尊重してくれる、自立した相手（安定型）とは相性が良い", "「理想の相手が現れていないだけ」と感じるときは、相手ではなく自分の回避傾向が原因になっていないか振り返る"],
+  },
+  fearful: {
+    name: "恐れ型（恐れ・回避型）", sub: "不安：高 ／ 回避：高",
+    desc: "親密になりたい気持ちと、傷つくことへの恐れの両方を強く持つタイプ。近づきたいのに、近づくと怖くなって離れてしまう、という葛藤を抱えやすいです。相手を信頼したい気持ちはあるものの、心を開くことに慎重になります。",
+    strengths: ["人の痛みや心の機微に敏感で、深い共感ができる", "慎重なので、相手をよく見極めてから関係を進められる", "一度信頼関係を築けた相手には、深い愛情を注げる"],
+    cautions: ["「近づきたい」と「離れたい」の間で揺れ、相手から見ると態度が一貫しないように見えることがある", "傷つく前に自分から関係を終わらせてしまうことがある", "不安定な相手と組むと、お互いの不安と回避を刺激し合いやすい"],
+    dating: ["急に関係を進めず、少しずつ信頼を積み重ねるペースを自分に許す", "安定型の相手と関係を築くと、愛着スタイル自体が安定型に近づいていくことが研究で示されている", "強い葛藤や過去のつらい経験がある場合は、カウンセリングで扱うと大きく改善しやすいタイプでもある"],
+  },
+};
+
+const LABELS = ["全く当てはまらない", "当てはまらない", "あまり当てはまらない", "どちらともいえない", "やや当てはまる", "当てはまる", "非常に当てはまる"];
+const PER_PAGE = 9;
+const PAGES = ITEMS.length / PER_PAGE;
+const STORE = "ecrr-answers";
+let answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+let page = 0;
+
+const $ = id => document.getElementById(id);
+const show = id => ["intro", "test", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const save = () => localStorage.setItem(STORE, JSON.stringify(answers));
+const answeredCount = () => Object.keys(answers).length;
+
+function renderPage() {
+  const start = page * PER_PAGE;
+  $("qbox").innerHTML = ITEMS.slice(start, start + PER_PAGE).map((it, i) => {
+    const idx = start + i;
+    const opts = LABELS.map((lb, v) =>
+      `<label><input type="radio" name="q${idx}" value="${v + 1}" ${answers[idx] === v + 1 ? "checked" : ""}><span class="v">${v + 1}</span>${lb}</label>`
+    ).join("");
+    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div><div class="opts">${opts}</div></div>`;
+  }).join("");
+  $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
+    const idx = +e.target.name.slice(1);
+    answers[idx] = +e.target.value;
+    save();
+    $("qq" + idx).classList.remove("unanswered");
+    updateProgress();
+  }));
+  $("prev").disabled = page === 0;
+  $("next").textContent = page === PAGES - 1 ? "結果を見る" : "次へ →";
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+function updateProgress() {
+  const n = answeredCount();
+  $("ptext").textContent = `${n} / ${ITEMS.length} 問回答済み（ページ ${page + 1} / ${PAGES}）`;
+  $("pbar").style.width = (n / ITEMS.length * 100) + "%";
+}
+
+function level(m) {
+  if (m >= 5.5) return "高い";
+  if (m >= 4.5) return "やや高い";
+  if (m > 3.5) return "中程度";
+  if (m > 2.5) return "やや低い";
+  return "低い";
+}
+
+function plotSVG(anx, avo) {
+  const S = 300, P = 30, W = S - P * 2;
+  const x = P + (avo - 1) / 6 * W;
+  const y = P + (1 - (anx - 1) / 6) * W;
+  const mid = P + W / 2;
+  const label = (tx, ty, t) => `<text x="${tx}" y="${ty}" font-size="12" text-anchor="middle" fill="#888">${t}</text>`;
+  return `<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
+    <rect x="${P}" y="${P}" width="${W}" height="${W}" fill="#fafafa" stroke="#ccc"/>
+    <line x1="${mid}" y1="${P}" x2="${mid}" y2="${P + W}" stroke="#ccc" stroke-dasharray="4"/>
+    <line x1="${P}" y1="${mid}" x2="${P + W}" y2="${mid}" stroke="#ccc" stroke-dasharray="4"/>
+    ${label(P + W / 4, P + 20, "不安型")}${label(P + W * 3 / 4, P + 20, "恐れ型")}
+    ${label(P + W / 4, P + W - 10, "安定型")}${label(P + W * 3 / 4, P + W - 10, "回避型")}
+    <text x="${S / 2}" y="${S - 6}" font-size="11" text-anchor="middle" fill="#3a86e0">親密さの回避 →</text>
+    <text x="12" y="${S / 2}" font-size="11" text-anchor="middle" fill="#e05a5a" transform="rotate(-90 12 ${S / 2})">見捨てられ不安 →</text>
+    <circle cx="${x}" cy="${y}" r="8" fill="#e0567a" stroke="#fff" stroke-width="2"/>
+  </svg>`;
+}
+
+function renderResult() {
+  const sum = { anx: 0, avo: 0 };
+  ITEMS.forEach((it, i) => { sum[it.scale] += it.key === 1 ? answers[i] : 8 - answers[i]; });
+  const anx = sum.anx / 18, avo = sum.avo / 18;
+  const key = anx >= 4 ? (avo >= 4 ? "fearful" : "anxious") : (avo >= 4 ? "avoidant" : "secure");
+  const T = TYPES[key];
+  const pct = m => ((m - 1) / 6 * 100).toFixed(1) + "%";
+
+  $("rtype").innerHTML = `${T.name} <span class="muted">${T.sub}</span>`;
+  $("manx").style.width = pct(anx); $("sanx").textContent = `${anx.toFixed(2)} / 7`;
+  $("mavo").style.width = pct(avo); $("savo").textContent = `${avo.toFixed(2)} / 7`;
+  $("plot").innerHTML = plotSVG(anx, avo);
+  const list = arr => `<ul class="tips">${arr.map(s => `<li>${s}</li>`).join("")}</ul>`;
+  $("rdesc").innerHTML = `<p>${T.desc}</p><h3>強み</h3>${list(T.strengths)}<h3>気をつけたい点</h3>${list(T.cautions)}<h3>恋愛での活かし方</h3>${list(T.dating)}`;
+
+  $("rtext").value = [
+    "【愛着スタイル ECR-R 結果】（各スコアは1〜7の平均、4が中央）",
+    "",
+    `■ 判定: ${T.name}`,
+    `■ 見捨てられ不安: ${anx.toFixed(2)}（${level(anx)}）`,
+    `■ 親密さの回避: ${avo.toFixed(2)}（${level(avo)}）`,
+  ].join("\n");
+  show("result");
+  window.scrollTo(0, 0);
+}
+
+$("start").onclick = () => {
+  const first = ITEMS.findIndex((_, i) => !answers[i]);
+  if (first === -1) return renderResult();
+  page = Math.floor(first / PER_PAGE);
+  show("test");
+  renderPage();
+};
+$("reset").onclick = () => {
+  if (!confirm("回答をすべて消去して最初からやり直しますか？")) return;
+  answers = {}; save(); page = 0; show("test"); renderPage();
+};
+$("prev").onclick = () => { if (page > 0) { page--; renderPage(); } };
+$("next").onclick = () => {
+  const start = page * PER_PAGE;
+  const missing = [];
+  for (let i = start; i < start + PER_PAGE; i++) if (!answers[i]) missing.push(i);
+  if (missing.length) {
+    missing.forEach(i => $("qq" + i).classList.add("unanswered"));
+    $("qq" + missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (page < PAGES - 1) { page++; renderPage(); }
+  else renderResult();
+};
+$("again").onclick = () => { page = 0; show("test"); renderPage(); };
+$("copy").onclick = () => {
+  navigator.clipboard.writeText($("rtext").value).then(() => { $("copy").textContent = "コピーしました"; setTimeout(() => $("copy").textContent = "テキストをコピー", 1500); });
+};
+
+if (answeredCount() > 0) {
+  $("start").textContent = answeredCount() === ITEMS.length ? "結果を見る" : `続きから再開（${answeredCount()}問回答済み）`;
+  $("reset").classList.remove("hidden");
+}
+</script>
+<script src="site.js"></script>
+</body>
+</html>

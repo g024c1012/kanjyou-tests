@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ビッグファイブ性格検査（IPIP-NEO-120 日本語版）</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee;
+    --accent: #4a6cf7;
+    --N: #e05a5a; --E: #f2a33a; --O: #8e5bd8; --A: #3bb37a; --C: #3a86e0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px 20px; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: none; }
+  .q.unanswered .qt { color: #c03; }
+  .qt { margin-bottom: 8px; }
+  .qt .num { color: var(--muted); margin-right: 6px; font-size: .9rem; }
+  .opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .opts label { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .75rem; color: var(--muted); padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; }
+  .opts input { display: none; }
+  .opts label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opts .v { font-size: 1rem; font-weight: bold; }
+  .nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .domain { border-left: 6px solid; }
+  .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .dname { font-size: 1.15rem; font-weight: bold; }
+  .score { font-weight: bold; }
+  .meter { position: relative; height: 12px; background: var(--line); border-radius: 6px; margin: 6px 0 10px; }
+  .meter > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+  .meter::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #999; }
+  .facet { display: grid; grid-template-columns: 9.5em 1fr 4.5em; gap: 8px; align-items: center; font-size: .9rem; }
+  .facet .meter { margin: 0; height: 8px; }
+  .facet-desc { font-size: .8rem; color: var(--muted); grid-column: 1 / -1; margin: -4px 0 6px; }
+  .tag { display: inline-block; font-size: .75rem; padding: 0 8px; border-radius: 10px; background: var(--line); }
+  textarea { width: 100%; height: 220px; font-family: monospace; font-size: .8rem; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="intro">
+    <h1>ビッグファイブ性格検査</h1>
+    <p class="muted">IPIP-NEO-120（Johnson, 2014）日本語訳版 ／ 全120問・所要時間 約15〜20分<br>ほかの検査は上のメニュー、または <a href="index.html">ホーム</a> からどうぞ。</p>
+    <div class="card">
+      <p>5つの性格特性（神経症傾向・外向性・開放性・協調性・誠実性）と、それぞれを構成する6つの下位側面、合計30側面を測定します。</p>
+      <ul>
+        <li>「理想の自分」ではなく、<b>今の普段の自分</b>に近いものを選んでください。</li>
+        <li>同年代・同性の人と比べて、ありのままに答えるのがコツです。</li>
+        <li>深く考えすぎず、直感で答えて構いません。</li>
+        <li>回答はこのブラウザ内に自動保存されます（外部送信はしません）。</li>
+      </ul>
+      <button id="start">はじめる</button>
+      <button id="reset" class="ghost hidden">最初からやり直す</button>
+    </div>
+  </section>
+
+  <section id="test" class="hidden">
+    <div class="progress">
+      <div class="muted" id="ptext"></div>
+      <div class="bar"><div id="pbar"></div></div>
+    </div>
+    <div class="card" id="qbox"></div>
+    <div class="nav">
+      <button id="prev" class="ghost">← 前へ</button>
+      <button id="next">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1>結果</h1>
+    <div class="card muted">
+      スコアは各項目の平均（1〜5）で表示しています。中央線が「どちらともいえない（3）」です。<br>
+      ※ これは日本人の標準データ（ノルム）と比較した偏差値・パーセンタイルではありません。「他人より高い/低い」ではなく、<b>あなた自身の自己評価として、その傾向が強いか弱いか</b>の目安として読んでください。
+    </div>
+    <div id="rbox"></div>
+    <h2>結果テキスト</h2>
+    <p class="muted">下のテキストをコピーして AI やカウンセラーに渡すと、詳しい解釈を受けられます。</p>
+    <textarea id="rtext" readonly></textarea>
+    <div class="nav">
+      <button id="copy">テキストをコピー</button>
+      <button id="again" class="ghost">回答を見直す</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const DOMAINS = {
+  N: { name: "神経症傾向", en: "Neuroticism",
+       high: "不安・怒り・落ち込みなどのネガティブな感情を感じやすく、ストレスの影響を受けやすい傾向。危険や問題に敏感で、慎重に備えられる一面もあります。",
+       low: "情緒が安定していて、ストレスがかかっても落ち着いていられる傾向。気分の浮き沈みが少なく、動じにくいタイプです。",
+       facets: ["不安", "怒り・敵意", "抑うつ", "自意識（対人不安）", "衝動性", "ストレス脆弱性"] },
+  E: { name: "外向性", en: "Extraversion",
+       high: "人と関わることや刺激からエネルギーを得る傾向。社交的・活発で、ポジティブな感情を感じやすいタイプです。",
+       low: "静かな環境や一人の時間でエネルギーを回復する傾向。落ち着いていて、少人数との深い関係を好むタイプです。",
+       facets: ["友好性", "群居性（社交好き）", "自己主張", "活動性", "刺激希求", "陽気さ"] },
+  O: { name: "開放性", en: "Openness to Experience",
+       high: "新しい経験・アイデア・芸術・感情に対して開かれている傾向。好奇心が強く、想像力が豊かで、変化を楽しめるタイプです。",
+       low: "慣れ親しんだもの・実際的なものを好む傾向。地に足がついていて、確立されたやり方を大切にするタイプです。",
+       facets: ["空想", "審美性", "感情への感受性", "冒険性（新奇志向）", "知的好奇心", "価値観の柔軟性"] },
+  A: { name: "協調性", en: "Agreeableness",
+       high: "他者を信頼し、思いやりをもって協力しようとする傾向。争いを避け、人間関係の調和を大切にするタイプです。",
+       low: "自分の考えや利益をはっきり主張する傾向。率直で懐疑的、競争の場面でも引かないタイプです。",
+       facets: ["信頼", "道徳性（誠実さ）", "利他性", "協力性（争いを避ける）", "謙虚さ", "共感・同情心"] },
+  C: { name: "誠実性", en: "Conscientiousness",
+       high: "計画的・勤勉で、目標に向かって自分を律する傾向。責任感が強く、物事をきちんとやり遂げるタイプです。",
+       low: "柔軟で自発的、その場の状況に合わせて動く傾向。規則や計画に縛られず、気楽に構えるタイプです。",
+       facets: ["自己効力感", "秩序性", "責任感（義務への忠実さ）", "達成への努力", "自己鍛錬", "慎重さ"] },
+};
+
+const FACET_DESC = {
+  N1: "心配しやすさ、先のことへの恐れ", N2: "苛立ちや怒りの感じやすさ", N3: "落ち込み、自己否定の感じやすさ",
+  N4: "人前で緊張する、注目されることへの不安", N5: "欲求や誘惑を抑えにくい", N6: "プレッシャー下でのパニックや圧倒されやすさ",
+  E1: "人に対する親しみやすさ・打ち解けやすさ", E2: "大勢の人と一緒にいることを好む", E3: "主導権を握り、人をリードする",
+  E4: "忙しく活動的なペースを好む", E5: "スリルや刺激、冒険を求める", E6: "喜びや楽しさなどポジティブな感情の多さ",
+  O1: "想像や白昼夢の世界に浸る", O2: "芸術や美に価値を感じる", O3: "自分や他人の感情に敏感で、深く感じる",
+  O4: "新しいことや変化を好む", O5: "抽象的・哲学的な考えを楽しむ", O6: "伝統や権威に縛られない価値観",
+  A1: "他人の善意を信じる", A2: "人を利用したりごまかしたりしない", A3: "人を助けることに喜びを感じる",
+  A4: "対立や攻撃を避け、穏やかに接する", A5: "自分を誇示せず控えめである", A6: "弱い立場の人への同情や思いやり",
+  C1: "物事をうまくこなせるという自信", C2: "整理整頓、きちんとした状態を好む", C3: "約束やルールを守る",
+  C4: "高い目標に向けて努力する", C5: "やるべきことに取りかかり、やり遂げる", C6: "行動する前によく考える",
+};
+
+// [facet, key, text]  key: 1 = 正方向, -1 = 逆転項目
+const BANK = {
+  N1: [[1,"いろいろなことを、あれこれ心配してしまう"],[1,"「最悪こうなったらどうしよう」と考えてしまう"],[1,"怖いと感じるものが多い"],[1,"ちょっとしたことでストレスを感じる"]],
+  N2: [[1,"すぐにカチンとくる"],[1,"すぐにイライラする"],[1,"怒りが抑えきれず、キレてしまうことがある"],[-1,"少々のことではイラッとしない"]],
+  N3: [[1,"気分が落ち込んでいることがよくある"],[1,"自分のことが嫌いだ"],[1,"なんとなく気分が沈んでいる日が多い"],[-1,"ありのままの自分でいいと思える"]],
+  N4: [[1,"知らない人に自分から話しかけるのは苦手だ"],[1,"人から注目されるのが怖い・目立ちたくない"],[1,"仲の良い友達といるときしかリラックスできない"],[-1,"気まずい場や慣れない人付き合いでも、あまり気にならない"]],
+  N5: [[1,"食べ過ぎ・飲み過ぎ・買い過ぎ・ゲームのやり過ぎなど、止まらなくなることがある"],[-1,"何かを「やり過ぎる」ことはほとんどない"],[-1,"誘惑されても、わりと簡単に我慢できる"],[-1,"「欲しい」「食べたい」などの欲求をうまくコントロールできる"]],
+  N6: [[1,"すぐにパニックになる"],[1,"いろいろなことが一度に起きると、頭がいっぱいいっぱいになる"],[1,"「もう自分には手に負えない」と感じることがある"],[-1,"追い詰められた状況でも落ち着いていられる"]],
+  E1: [[1,"すぐに人と仲良くなれる"],[1,"人と一緒にいると居心地がいい"],[-1,"なるべく人と関わらないようにしている"],[-1,"人とは一定の距離を保つようにしている"]],
+  E2: [[1,"大人数でワイワイする飲み会やパーティーが大好きだ"],[1,"集まりでは、いろいろな人と話して回る"],[-1,"誰かといるより一人でいるほうが好きだ"],[-1,"人混みはできるだけ避ける"]],
+  E3: [[1,"自分から仕切る・まとめ役になる"],[1,"人を引っ張っていこうとする"],[1,"物事を自分が中心になって進めたい"],[-1,"誰かが引っ張ってくれるのを待つほうだ"]],
+  E4: [[1,"いつも何かしら予定が入っていて忙しい"],[1,"じっとしているより、動き回っているほうだ"],[1,"休みの日もいろいろなことをして過ごす"],[-1,"のんびりダラダラ過ごすのが好きだ"]],
+  E5: [[1,"ワクワク・ドキドキするようなことが大好きだ"],[1,"冒険したい・新しい刺激がほしいと思う"],[1,"多少危なっかしくても、無茶をするのが楽しい"],[1,"ハメを外して大騒ぎすることがある"]],
+  E6: [[1,"明るく、うれしい気持ちでいることが多い"],[1,"毎日を楽しく過ごしている"],[1,"「人生っていいな」と思う"],[1,"物事のいい面を見るほうだ（ポジティブに考える）"]],
+  O1: [[1,"想像力が豊かだ"],[1,"現実にはありえないような空想をするのが楽しい"],[1,"ぼーっと空想や妄想にふけるのが好きだ"],[1,"考えごとに夢中になって、周りが見えなくなることがある"]],
+  O2: [[1,"芸術（音楽・絵・映画など）は、人生に大切なものだと思う"],[1,"他の人が見過ごすようなものにも「きれいだな」と感じる"],[-1,"詩や文学的な表現には興味がない"],[-1,"美術館に行っても楽しめない"]],
+  O3: [[1,"うれしい・悲しいなどの感情を強く感じる"],[1,"他人の気持ちが、自分のことのように伝わってくる"],[-1,"自分が今どんな気持ちなのか、あまり意識しない"],[-1,"感情的になる人の気持ちがよくわからない"]],
+  O4: [[1,"毎日同じことの繰り返しより、変化のある生活のほうが好きだ"],[-1,"いつもの店・いつものメニューなど、慣れたものを選びがちだ"],[-1,"生活や環境が変わるのは嫌だ"],[-1,"昔ながらのやり方・普通のやり方のほうが安心する"]],
+  O5: [[1,"難しい本や中身の濃い文章を読むのが好きだ"],[-1,"「人生とは」「正しさとは」のような哲学っぽい話は避けたい"],[-1,"目に見えない抽象的な考えを理解するのは苦手だ"],[-1,"理屈や理論についての話には興味がない"]],
+  O6: [[1,"政治や社会については、変化や改革を求める側の考えに共感することが多い"],[1,"「絶対に正しいこと」「絶対に間違っていること」なんてないと思う"],[-1,"政治や社会については、伝統や今の秩序を守る側の考えに共感することが多い"],[-1,"犯罪者にはもっと厳しい罰を与えるべきだと思う"]],
+  A1: [[1,"基本的に人を信用する"],[1,"たいていの人は悪気がないと思う"],[1,"人の言うことを、そのまま信じるほうだ"],[-1,"人のことをまず疑ってかかる"]],
+  A2: [[-1,"自分の得のために、人を利用することがある"],[-1,"うまくやるためなら、ズルをすることもある"],[-1,"人の弱みやお人好しなところにつけこむことがある"],[-1,"人のやろうとしていることを邪魔することがある"]],
+  A3: [[1,"人の役に立つのが大好きだ"],[1,"周りの人のことを気にかけている"],[-1,"他人がどう感じているかには関心がない"],[-1,"人のために自分の時間を使うことはあまりない"]],
+  A4: [[-1,"言い争いやケンカになると、むしろ燃える"],[-1,"人に怒鳴ることがある"],[-1,"人をけなしたり、バカにしたりすることがある"],[-1,"やられたらやり返す"]],
+  A5: [[-1,"自分は他の人より優れていると思う"],[-1,"自分のことをかなり高く評価している"],[-1,"自分はすごい人間だと思っている"],[-1,"自分の長所や実績を、人にアピール・自慢する"]],
+  A6: [[1,"ホームレスなど、生活に困っている人を見ると気の毒に思う"],[1,"自分より恵まれない人に同情する"],[-1,"他人の悩みや困りごとには興味がない"],[-1,"困っている人のことは、なるべく考えないようにしている"]],
+  C1: [[1,"任されたことを、きちんとやり遂げられる"],[1,"自分がやることでは、いい結果を出せる"],[1,"物事をスムーズに片付けられる"],[1,"どうすれば物事がうまくいくか、やり方がわかっている"]],
+  C2: [[1,"片付けや整理整頓が好きだ"],[-1,"使った物を元の場所に戻し忘れることが多い"],[-1,"部屋が散らかったままになっている"],[-1,"自分の物をあちこちに置きっぱなしにする"]],
+  C3: [[1,"約束は守る"],[1,"嘘をつかず、本当のことを言う"],[-1,"ルールを破ることがある"],[-1,"約束を破ることがある"]],
+  C4: [[1,"求められている以上のことをやる"],[1,"仕事や勉強に一生懸命取り組む"],[-1,"仕事や勉強には、あまり時間も労力もかけない"],[-1,"怒られない程度の最低限しかやらない"]],
+  C5: [[1,"いつも前もって準備ができている"],[1,"決めた計画はちゃんと実行する"],[-1,"ダラダラして時間を無駄にしてしまう"],[-1,"やらなきゃいけないことに、なかなか手をつけられない"]],
+  C6: [[-1,"よく考えずに飛びついてしまう"],[-1,"大事なことを軽はずみに決めてしまう"],[-1,"焦って物事を急いで進めてしまう"],[-1,"考えるより先に体が動いてしまう"]],
+};
+
+const ORDER = ["N", "E", "O", "A", "C"];
+const ITEMS = [];
+for (let r = 0; r < 4; r++)
+  for (let f = 1; f <= 6; f++)
+    for (const d of ORDER) {
+      const code = d + f;
+      const [key, text] = BANK[code][r];
+      ITEMS.push({ code, key, text });
+    }
+
+const LABELS = ["全く当てはまらない", "あまり当てはまらない", "どちらともいえない", "やや当てはまる", "非常に当てはまる"];
+const PER_PAGE = 10;
+const STORE = "bigfive-ipip120-answers";
+let answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+let page = 0;
+
+const $ = id => document.getElementById(id);
+const show = id => ["intro", "test", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const save = () => localStorage.setItem(STORE, JSON.stringify(answers));
+const answeredCount = () => Object.keys(answers).length;
+
+function renderPage() {
+  const start = page * PER_PAGE;
+  const html = ITEMS.slice(start, start + PER_PAGE).map((it, i) => {
+    const idx = start + i;
+    const opts = LABELS.map((lb, v) =>
+      `<label><input type="radio" name="q${idx}" value="${v + 1}" ${answers[idx] === v + 1 ? "checked" : ""}><span class="v">${v + 1}</span>${lb}</label>`
+    ).join("");
+    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div><div class="opts">${opts}</div></div>`;
+  }).join("");
+  $("qbox").innerHTML = html;
+  $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
+    const idx = +e.target.name.slice(1);
+    answers[idx] = +e.target.value;
+    save();
+    $("qq" + idx).classList.remove("unanswered");
+    updateProgress();
+  }));
+  $("prev").disabled = page === 0;
+  $("next").textContent = page === ITEMS.length / PER_PAGE - 1 ? "結果を見る" : "次へ →";
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+function updateProgress() {
+  const n = answeredCount();
+  $("ptext").textContent = `${n} / ${ITEMS.length} 問回答済み（ページ ${page + 1} / ${ITEMS.length / PER_PAGE}）`;
+  $("pbar").style.width = (n / ITEMS.length * 100) + "%";
+}
+
+function level(mean) {
+  if (mean >= 4.0) return "高い";
+  if (mean >= 3.4) return "やや高い";
+  if (mean > 2.6) return "中程度";
+  if (mean > 2.0) return "やや低い";
+  return "低い";
+}
+
+function compute() {
+  const facet = {};
+  ITEMS.forEach((it, i) => {
+    const raw = answers[i];
+    const s = it.key === 1 ? raw : 6 - raw;
+    (facet[it.code] ||= []).push(s);
+  });
+  const res = {};
+  for (const d of ORDER) {
+    const fs = [];
+    for (let f = 1; f <= 6; f++) {
+      const arr = facet[d + f];
+      fs.push({ code: d + f, name: DOMAINS[d].facets[f - 1], sum: arr.reduce((a, b) => a + b, 0), mean: arr.reduce((a, b) => a + b, 0) / 4 });
+    }
+    const sum = fs.reduce((a, b) => a + b.sum, 0);
+    res[d] = { sum, mean: sum / 24, facets: fs };
+  }
+  return res;
+}
+
+function renderResult() {
+  const res = compute();
+  const pct = m => ((m - 1) / 4 * 100).toFixed(1) + "%";
+  $("rbox").innerHTML = ORDER.map(d => {
+    const D = DOMAINS[d], r = res[d];
+    const facets = r.facets.map(f => `
+      <div class="facet">
+        <div>${f.name}</div>
+        <div class="meter"><div style="width:${pct(f.mean)};background:var(--${d})"></div></div>
+        <div class="muted">${f.mean.toFixed(2)}</div>
+        <div class="facet-desc">${FACET_DESC[f.code]}（${level(f.mean)}）</div>
+      </div>`).join("");
+    const desc = r.mean >= 3.4 ? D.high : r.mean <= 2.6 ? D.low : `中程度です。状況によって両方の面が出るタイプです。<br>高い場合：${D.high}<br>低い場合：${D.low}`;
+    return `
+      <div class="card domain" style="border-left-color:var(--${d})">
+        <div class="dhead"><span class="dname">${D.name} <span class="muted">${D.en}</span></span>
+          <span><span class="score">${r.mean.toFixed(2)}</span> <span class="muted">/ 5（合計 ${r.sum} / 120）</span> <span class="tag">${level(r.mean)}</span></span></div>
+        <div class="meter"><div style="width:${pct(r.mean)};background:var(--${d})"></div></div>
+        <p class="muted">${desc}</p>
+        ${facets}
+      </div>`;
+  }).join("");
+
+  const lines = ["【ビッグファイブ IPIP-NEO-120 結果】（各スコアは1〜5の平均、3が中央）", ""];
+  for (const d of ORDER) {
+    const r = res[d];
+    lines.push(`■ ${DOMAINS[d].name}: ${r.mean.toFixed(2)}（${level(r.mean)}）`);
+    r.facets.forEach(f => lines.push(`   - ${f.name}: ${f.mean.toFixed(2)}（${level(f.mean)}）`));
+    lines.push("");
+  }
+  $("rtext").value = lines.join("\n");
+  show("result");
+  window.scrollTo(0, 0);
+}
+
+$("start").onclick = () => {
+  const firstUnanswered = ITEMS.findIndex((_, i) => !answers[i]);
+  if (firstUnanswered === -1) return renderResult();
+  page = Math.floor(firstUnanswered / PER_PAGE);
+  show("test");
+  renderPage();
+};
+$("reset").onclick = () => {
+  if (!confirm("回答をすべて消去して最初からやり直しますか？")) return;
+  answers = {}; save(); page = 0; show("test"); renderPage();
+};
+$("prev").onclick = () => { if (page > 0) { page--; renderPage(); } };
+$("next").onclick = () => {
+  const start = page * PER_PAGE;
+  const missing = [];
+  for (let i = start; i < start + PER_PAGE; i++) if (!answers[i]) missing.push(i);
+  if (missing.length) {
+    missing.forEach(i => $("qq" + i).classList.add("unanswered"));
+    $("qq" + missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (page < ITEMS.length / PER_PAGE - 1) { page++; renderPage(); }
+  else renderResult();
+};
+$("again").onclick = () => { page = 0; show("test"); renderPage(); };
+$("copy").onclick = () => {
+  navigator.clipboard.writeText($("rtext").value).then(() => { $("copy").textContent = "コピーしました"; setTimeout(() => $("copy").textContent = "テキストをコピー", 1500); });
+};
+
+if (answeredCount() > 0) {
+  $("start").textContent = answeredCount() === ITEMS.length ? "結果を見る" : `続きから再開（${answeredCount()}問回答済み）`;
+  $("reset").classList.remove("hidden");
+}
+</script>
+<script src="site.js"></script>
+</body>
+</html>

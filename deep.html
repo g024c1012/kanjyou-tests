@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深掘り心理検査セット</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  :root { --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee; --accent: #5b5bd6; --warn: #c0392b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+  h3 { font-size: 1rem; margin: 14px 0 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 8px 18px; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .tcard { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .tcard .t { font-weight: bold; }
+  .status { font-size: .8rem; padding: 0 8px; border-radius: 10px; background: var(--line); margin-left: 6px; }
+  .status.done { background: #d9f2e3; color: #1e7d4a; }
+  .status.part { background: #fff1d6; color: #9a6400; }
+  .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: none; }
+  .q.unanswered .qt, .q .sub.unanswered { color: #c03; }
+  .qt { margin-bottom: 8px; }
+  .qt .num { color: var(--muted); margin-right: 6px; font-size: .9rem; }
+  .sub { font-size: .85rem; margin: 8px 0 4px; color: var(--muted); }
+  .opts { display: grid; gap: 4px; }
+  .opts label { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .68rem; color: var(--muted); padding: 6px 1px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; }
+  .opts input { display: none; }
+  .opts label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opts .v { font-size: 1rem; font-weight: bold; }
+  .nav { display: flex; justify-content: space-between; margin-top: 16px; gap: 8px; }
+  .meter { position: relative; height: 12px; background: var(--line); border-radius: 6px; margin: 4px 0 12px; }
+  .meter > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
+  .big { font-size: 1.3rem; font-weight: bold; color: var(--accent); }
+  .alert { border: 2px solid var(--warn); background: #fdf0ee; border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; }
+  .alert b { color: var(--warn); }
+  textarea { width: 100%; height: 260px; font-family: monospace; font-size: .8rem; }
+  .hidden { display: none; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="menu">
+    <h1>深掘り心理検査セット</h1>
+    <p class="muted">ビッグファイブ・HEXACO・愛着スタイル・価値観の結果を、さらに深く掘り下げるための検査集です。好きな順番で受けられます。回答はこのブラウザ内に自動保存されます（外部送信はしません）。ほかの検査は上のメニュー、または <a href="index.html">ホーム</a> からどうぞ。</p>
+    <div id="tlist"></div>
+    <h2>まとめ結果テキスト</h2>
+    <p class="muted">完了した検査の結果がここにまとまります。コピーして AI やカウンセラーに渡してください。</p>
+    <textarea id="alltext" readonly></textarea>
+    <div class="nav"><button id="copyall">まとめてコピー</button></div>
+  </section>
+
+  <section id="test" class="hidden">
+    <div class="progress">
+      <div><b id="ttitle"></b></div>
+      <div class="muted" id="ptext"></div>
+      <div class="bar"><div id="pbar"></div></div>
+    </div>
+    <div class="card muted" id="tinst"></div>
+    <div class="card" id="qbox"></div>
+    <div class="nav">
+      <button id="prev" class="ghost">← 前へ</button>
+      <button id="tomenu" class="ghost">メニューへ</button>
+      <button id="next">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1 id="rtitle"></h1>
+    <div id="rbox"></div>
+    <div class="nav">
+      <button id="rmenu">メニューへ戻る</button>
+      <button id="redo" class="ghost">回答を見直す</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const SCALES = {
+  freq4:  { from: 0, labels: ["全くない", "数日", "半分以上の日", "ほとんど毎日"] },
+  agree4: { from: 0, labels: ["全くそう思わない", "そう思わない", "そう思う", "とてもそう思う"] },
+  fit4:   { from: 1, labels: ["全く当てはまらない", "あまり当てはまらない", "やや当てはまる", "よく当てはまる"] },
+  freq5:  { from: 1, labels: ["ほとんどない", "たまに", "ときどき", "よくある", "ほとんどいつも"] },
+  fit5:   { from: 1, labels: ["全く当てはまらない", "あまり当てはまらない", "どちらともいえない", "やや当てはまる", "非常に当てはまる"] },
+  agree7: { from: 1, labels: ["全くそう思わない", "そう思わない", "ややそう思わない", "どちらともいえない", "ややそう思う", "そう思う", "強くそう思う"] },
+  fit7:   { from: 1, labels: ["全く当てはまらない", "当てはまらない", "あまり当てはまらない", "どちらともいえない", "やや当てはまる", "当てはまる", "非常に当てはまる"] },
+  worry6: { from: 1, labels: ["全く不安でない", "不安でない", "あまり不安でない", "少し不安", "不安", "とても不安"] },
+  expect6:{ from: 1, labels: ["全くそう思わない", "そう思わない", "あまりそう思わない", "少しそう思う", "そう思う", "とてもそう思う"] },
+};
+
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const sum = a => a.reduce((x, y) => x + y, 0);
+const meter = (v, min, max) => `<div class="meter"><div style="width:${((v - min) / (max - min) * 100).toFixed(1)}%"></div></div>`;
+const band5 = m => m >= 4.0 ? "高い" : m >= 3.4 ? "やや高い" : m > 2.6 ? "中程度" : m > 2.0 ? "やや低い" : "低い";
+// 項目の得点（逆転項目を反映）
+function itemScores(test, ans, filter) {
+  return test.items.map((it, i) => ({ it, i })).filter(({ it }) => !filter || filter(it)).map(({ it, i }) => {
+    const sc = SCALES[it.scale || test.scale];
+    const max = sc.from + sc.labels.length - 1;
+    return it.key === -1 ? max + sc.from - ans[i] : ans[i];
+  });
+}
+
+const HELP = `
+  <div class="alert">
+    <p><b>つらい気持ちを一人で抱えないでください。</b>「死にたい」「消えたい」「自分を傷つけたい」という気持ちが少しでもあるときは、話を聞いてくれる窓口があります。匿名で相談できます。</p>
+    <ul>
+      <li>よりそいホットライン：<b>0120-279-338</b>（24時間・無料）</li>
+      <li>いのちの電話（ナビダイヤル）：<b>0570-783-556</b></li>
+      <li>こころの健康相談統一ダイヤル：<b>0570-064-556</b></li>
+      <li>#いのちSOS：<b>0120-061-338</b>（無料）</li>
+    </ul>
+    <p>今すぐ危険を感じる場合は、迷わず <b>119</b> に連絡してください。</p>
+  </div>`;
+
+const TESTS = [
+  {
+    id: "phqgad", title: "心の状態チェック（PHQ-9 / GAD-7）", scale: "freq4", perPage: 8,
+    about: "この2週間の落ち込み（うつ）と不安の状態を測ります。医療現場でも使われる標準的なスクリーニング検査です。",
+    inst: "<b>この2週間</b>、次のようなことにどのくらいの頻度で悩まされましたか？",
+    items: [
+      ["phq", "物事に対してほとんど興味がわかない、または楽しめない"],
+      ["phq", "気分が落ち込む、憂うつになる、または絶望的な気持ちになる"],
+      ["phq", "寝つきが悪い、途中で目が覚める、または逆に寝すぎる"],
+      ["phq", "疲れた感じがする、または気力がない"],
+      ["phq", "食欲がない、または食べ過ぎる"],
+      ["phq", "自分はダメな人間だと感じる。または、自分や家族をがっかりさせていると感じる"],
+      ["phq", "本を読む、テレビや動画を見るなどのことに集中できない"],
+      ["phq", "人が気づくほど動きや話し方が遅くなる。または逆に、そわそわして落ち着かず、いつもより動き回ってしまう"],
+      ["phq", "死んだほうがましだ、あるいは自分を何らかの方法で傷つけようと思ったことがある"],
+      ["gad", "緊張する、不安になる、または神経が張りつめた感じがする"],
+      ["gad", "心配することを止められない、またはコントロールできない"],
+      ["gad", "いろいろなことを心配しすぎる"],
+      ["gad", "リラックスできない"],
+      ["gad", "落ち着かなくて、じっと座っているのが難しい"],
+      ["gad", "すぐにイライラしたり、怒りっぽくなったりする"],
+      ["gad", "何か恐ろしいことが起こるのではないかと怖くなる"],
+    ].map(([sub, text]) => ({ sub, text })),
+    score(ans) {
+      const phq = sum(itemScores(this, ans, it => it.sub === "phq"));
+      const gad = sum(itemScores(this, ans, it => it.sub === "gad"));
+      const phqL = phq >= 20 ? "重度" : phq >= 15 ? "中等度〜重度" : phq >= 10 ? "中等度" : phq >= 5 ? "軽度" : "ほぼなし";
+      const gadL = gad >= 15 ? "重度" : gad >= 10 ? "中等度" : gad >= 5 ? "軽度" : "ほぼなし";
+      const suicidal = ans[8] > 0;
+      const consult = phq >= 10 || gad >= 10;
+      const html = `
+        ${suicidal ? HELP : ""}
+        <div class="card">
+          <h3 style="margin-top:0">落ち込み（PHQ-9）</h3>
+          <div><span class="big">${phq}</span> / 27点 ・ <b>${phqL}</b></div>${meter(phq, 0, 27)}
+          <h3>不安（GAD-7）</h3>
+          <div><span class="big">${gad}</span> / 21点 ・ <b>${gadL}</b></div>${meter(gad, 0, 21)}
+          <p class="muted">目安：PHQ-9は 0〜4 ほぼなし／5〜9 軽度／10〜14 中等度／15〜19 中等度〜重度／20〜27 重度。GAD-7は 0〜4 ほぼなし／5〜9 軽度／10〜14 中等度／15〜21 重度。</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p>${consult
+            ? "10点以上は、専門家への相談がすすめられる目安です。性格の傾向というより、<b>今まさに心が疲れている状態</b>の可能性があります。心療内科・精神科、または公認心理師などのカウンセラーに一度相談してみてください。早めに相談するほど、回復も早くなりやすいです。"
+            : phq >= 5 || gad >= 5
+              ? "軽度の落ち込みや不安が見られます。睡眠・運動・人と話す時間を意識して確保し、2週間以上続く、または悪化するようなら専門家への相談を考えてください。"
+              : "現在、落ち込みや不安の症状はほとんど見られません。性格検査で出た神経症傾向の高さは、今の状態というより、もともとの「感じやすさ」の傾向と考えられます。"}</p>
+          <p class="muted">※ これは診断ではなくスクリーニング（ふるい分け）です。正確な判断は専門家にしかできません。</p>
+        </div>`;
+      return { html, text: `【心の状態 PHQ-9 / GAD-7】\n   - 落ち込み PHQ-9: ${phq}/27（${phqL}）${suicidal ? "　※項目9に該当あり" : ""}\n   - 不安 GAD-7: ${gad}/21（${gadL}）` };
+    },
+  },
+  {
+    id: "rsq", title: "拒絶感受性（RSQ）", dual: true, perPage: 5,
+    about: "人に頼んだり近づいたりするとき、「拒絶されるのでは」とどのくらい身構えるかを測ります。恋愛の不安の核心に関わる検査です。",
+    inst: "それぞれの場面を想像して、2つの質問に答えてください。実際に経験がない場面も、自分だったらどう感じるかを想像して答えてください（恋人がいない場合も、いると想像して答えてください）。",
+    items: [
+      "職場や学校で、あまり親しくない人に「資料（ノート）を見せてもらえませんか」と頼む",
+      "恋人に「一緒に住まない？」と持ちかける",
+      "親や家族に、進路や仕事など大事なことを決めるのを手伝ってほしいと頼む",
+      "よく知らない人をデートに誘う",
+      "恋人は今夜友達と遊ぶ予定だが、あなたはどうしても一緒に過ごしたくて、そう伝える",
+      "生活費が足りなくて、親や家族にお金を援助してほしいと頼む",
+      "上司や先生に、うまくいっていないところがあると打ち明けて、手助けしてほしいと頼む",
+      "ひどく怒らせて（傷つけて）しまった親しい友人に、話をしようと近づく",
+      "職場や学校で知り合った人を、お茶やご飯に誘う",
+      "仕事が見つからず、しばらく実家に住ませてほしいと親に頼む",
+      "友達に「一緒に旅行に行かない？」と誘う",
+      "激しいケンカのあと、恋人に連絡して「会いたい」と伝える",
+      "友達に、何かを貸してほしいと頼む",
+      "自分にとって大切なイベントに、家族に来てほしいと頼む",
+      "友達に、大きな頼みごとをする",
+      "恋人に「本当に自分のこと好き？」と聞く",
+      "集まりの場で気になる人を見つけ、自分から話しかけに行く",
+      "恋人に、自分の家族に会ってほしいと頼む",
+    ].map(text => ({ text })),
+    score(ans) {
+      const vals = this.items.map((_, i) => ans[i + "a"] * (7 - ans[i + "b"]));
+      const m = mean(vals);
+      const lv = m >= 15 ? "高い" : m >= 12 ? "やや高い" : m >= 7 ? "中程度" : "低い";
+      const love = [1, 4, 11, 15, 17].map(i => vals[i]);
+      const other = vals.filter((_, i) => ![1, 4, 11, 15, 17].includes(i));
+      const top = vals.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v).slice(0, 3);
+      const html = `
+        <div class="card">
+          <div><span class="big">${m.toFixed(1)}</span> / 36 ・ <b>${lv}</b></div>${meter(m, 1, 36)}
+          <p class="muted">得点＝「不安の強さ」×「拒絶されそうだという予想」の平均。研究では一般的な平均がおよそ 9〜10 前後で、12〜13 を超えると高めと考えられています（目安）。</p>
+          <h3>場面別</h3>
+          <div>恋愛の場面：<b>${mean(love).toFixed(1)}</b> ／ それ以外（友人・家族・職場）：<b>${mean(other).toFixed(1)}</b></div>
+          <h3>特に身構えやすい場面</h3>
+          <ul>${top.map(t => `<li>${this.items[t.i].text}（${t.v}）</li>`).join("")}</ul>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p>拒絶感受性が高い人は、相手のあいまいな態度（返信が遅い、そっけない一言など）を「拒絶のサイン」と受け取りやすく、その結果、不安から相手を問い詰めたり、逆に先回りして距離を取ったりしがちです。研究では、この反応自体が相手の気持ちを本当に遠ざけてしまう「予言の自己成就」が起きやすいことがわかっています。</p>
+          <p>対策の基本は、「拒絶されたかも」と感じた瞬間に<b>事実（相手が実際に言ったこと・したこと）と解釈（自分が想像したこと）を分ける</b>ことです。</p>
+        </div>`;
+      return { html, text: `【拒絶感受性 RSQ】\n   - 総合: ${m.toFixed(1)}/36（${lv}）\n   - 恋愛の場面: ${mean(love).toFixed(1)} ／ それ以外: ${mean(other).toFixed(1)}\n   - 特に高い場面: ${top.map(t => this.items[t.i].text + "(" + t.v + ")").join(" / ")}` };
+    },
+  },
+  {
+    id: "rses", title: "自尊感情（ローゼンバーグ）", scale: "agree4", perPage: 10,
+    about: "自分の価値をどう感じているかを測る、世界で最も使われている尺度です。「謙虚さ」が自信のなさから来ているかを見分けます。",
+    inst: "普段の自分について、どのくらい当てはまるかを選んでください。",
+    items: [
+      [1, "全体的に見て、自分に満足している"],
+      [-1, "自分はまったくダメだと思うことがある"],
+      [1, "自分にはいくつか良いところがあると思う"],
+      [1, "たいていの人と同じくらいには、物事をうまくこなせる"],
+      [-1, "自分には誇れるところがあまりない"],
+      [-1, "自分は役に立たない人間だと感じることがある"],
+      [1, "自分は少なくとも、他の人と同じくらいには価値のある人間だと思う"],
+      [-1, "もっと自分のことを大切に思えたらいいのに、と思う"],
+      [-1, "結局のところ、自分は失敗した人間だと思ってしまいがちだ"],
+      [1, "自分に対して前向きな気持ちを持っている"],
+    ].map(([key, text]) => ({ key, text })),
+    score(ans) {
+      const s = sum(itemScores(this, ans));
+      const lv = s > 25 ? "高い" : s >= 15 ? "標準" : "低い";
+      const html = `
+        <div class="card">
+          <div><span class="big">${s}</span> / 30点 ・ <b>${lv}</b></div>${meter(s, 0, 30)}
+          <p class="muted">目安：15点未満は自尊感情が低め、15〜25点が標準的な範囲、26点以上は高めとされています。</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p>${s < 15
+            ? "自分の価値を低く見積もりやすい状態です。性格検査で「謙虚さ」が高く出ている場合、それは美徳としての謙虚さに加えて、<b>自分を認められない気持ち</b>から来ている部分がありそうです。自尊感情の低さは、恋愛では「相手に好かれている事実を信じられない」という形で不安を強めやすくなります。"
+            : s <= 25
+              ? "標準的な範囲です。ただし、項目ごとに見ると「ダメだと思うことがある」「役に立たないと感じる」など、特定の場面で揺らぎやすい部分がないか振り返ってみてください。"
+              : "自分の価値を安定して感じられています。"}</p>
+        </div>`;
+      return { html, text: `【自尊感情 ローゼンバーグ】\n   - ${s}/30（${lv}）` };
+    },
+  },
+  {
+    id: "scs", title: "セルフ・コンパッション（SCS-SF）", scale: "freq5", perPage: 12,
+    about: "失敗やつらいときに、自分を責めるか、いたわれるかを測ります。落ち込みやすさと強く関係する指標です。",
+    inst: "<b>つらいときや失敗したとき</b>、普段の自分がどのくらいの頻度でそうするかを選んでください。",
+    items: [
+      [-1, "oi", "大事なことで失敗すると、「自分はダメだ」という気持ちで頭がいっぱいになる"],
+      [1, "sk", "自分の性格の嫌なところにも、理解を示して大目に見ようとする"],
+      [1, "mi", "つらいことが起きたとき、状況を偏らずにバランスよく見ようとする"],
+      [-1, "is", "落ち込んでいるとき、他の人はみんな自分より幸せなんだろうと感じてしまう"],
+      [1, "ch", "自分の失敗や欠点も、人間なら誰にでもあるものだと考えるようにしている"],
+      [1, "sk", "本当につらい時期には、自分に優しく、いたわりの気持ちを向ける"],
+      [1, "mi", "何か嫌なことがあっても、感情に飲み込まれないようバランスを保とうとする"],
+      [-1, "is", "大事なことで失敗すると、自分だけがダメなんだと孤独を感じる"],
+      [-1, "oi", "落ち込んでいるとき、うまくいかないことばかりをずっと考え続けてしまう"],
+      [1, "ch", "自分が足りていないと感じるとき、「こういう気持ちは誰でも感じるものだ」と思い出すようにしている"],
+      [-1, "sj", "自分の欠点や至らないところを、厳しく責めたりダメ出ししたりする"],
+      [-1, "sj", "自分の性格の嫌なところに対して、イライラして我慢できない"],
+    ].map(([key, sub, text]) => ({ key, sub, text })),
+    score(ans) {
+      const m = mean(itemScores(this, ans));
+      const pair = subs => mean(itemScores(this, ans, it => subs.includes(it.sub)));
+      const parts = [
+        ["自分へのやさしさ（↔ 自己批判）", pair(["sk", "sj"])],
+        ["「誰でもそうだ」という感覚（↔ 孤立感）", pair(["ch", "is"])],
+        ["バランスのとれた見方（↔ 考えすぎ・のめり込み）", pair(["mi", "oi"])],
+      ];
+      const lv = m >= 3.51 ? "高い" : m >= 2.5 ? "中程度" : "低い";
+      const html = `
+        <div class="card">
+          <div><span class="big">${m.toFixed(2)}</span> / 5 ・ <b>${lv}</b></div>${meter(m, 1, 5)}
+          <p class="muted">目安（Neff）：1.0〜2.49 低い／2.5〜3.5 中程度／3.51〜5.0 高い。</p>
+          <h3>3つの要素（高いほど自分にやさしい）</h3>
+          ${parts.map(([n, v]) => `<div>${n}：<b>${v.toFixed(2)}</b></div>${meter(v, 1, 5)}`).join("")}
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p>セルフ・コンパッションは「自分を甘やかすこと」ではなく、<b>親しい友人が失敗したときにかける言葉を、自分にもかけられるか</b>ということです。研究では、セルフ・コンパッションが高い人ほど、失敗から立ち直りやすく、やる気も下がりにくいことがわかっています（自分を責めるほど頑張れる、というのは誤解です）。${m < 2.5 ? "あなたは自分に厳しい傾向が強く、これが落ち込みやすさにつながっている可能性があります。セルフ・コンパッションは練習で高められることが確認されている数少ない特性の一つです。" : ""}</p>
+        </div>`;
+      return { html, text: `【セルフ・コンパッション SCS-SF】\n   - 総合: ${m.toFixed(2)}/5（${lv}）\n${parts.map(([n, v]) => `   - ${n}: ${v.toFixed(2)}`).join("\n")}` };
+    },
+  },
+  {
+    id: "bfne", title: "否定的評価への恐れ（BFNE）", scale: "fit5", perPage: 12,
+    about: "人からどう思われるか、悪く評価されることをどのくらい怖がっているかを測ります。",
+    inst: "普段の自分に、どのくらい当てはまるかを選んでください。",
+    items: [
+      "気にしても仕方がないとわかっていても、人にどう思われるかが気になる",
+      "人に悪い印象を持たれているとわかると、すごく気になってしまう",
+      "自分の欠点に人が気づくのではないかと、よく不安になる",
+      "自分が人にどんな印象を与えているかが気になる",
+      "人に認めてもらえないのではないかと怖い",
+      "人にあら探しをされるのではないかと怖い",
+      "人が自分のことをどう思っているかが、気になって仕方ない",
+      "人と話しているとき、相手が自分のことをどう思っているか気になる",
+      "たいてい、自分がどんな印象を与えたかを心配している",
+      "誰かに評価されている（品定めされている）とわかると、落ち着かない",
+      "人にどう思われるかを気にしすぎだと、自分でも思うことがある",
+      "間違ったことを言ったりしたりしてしまうのでは、とよく心配になる",
+    ].map(text => ({ text })),
+    score(ans) {
+      const m = mean(itemScores(this, ans));
+      const lv = band5(m);
+      const html = `
+        <div class="card">
+          <div><span class="big">${m.toFixed(2)}</span> / 5 ・ <b>${lv}</b>（合計 ${sum(itemScores(this, ans))} / 60）</div>${meter(m, 1, 5)}
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p>否定的評価への恐れが強いと、人前で本音を出せなかったり、相手の反応を必要以上に読もうとして疲れたりします。恋愛では「本当の自分を見せたら嫌われる」という感覚につながり、愛着スタイルの「回避」の要素を強める原因になります。${m >= 3.4 ? "あなたは人の評価にかなり敏感なほうです。人は自分が思っているほど他人を細かく見ていない（スポットライト効果）、という研究結果も覚えておくと少し楽になります。" : ""}</p>
+        </div>`;
+      return { html, text: `【否定的評価への恐れ BFNE】\n   - ${m.toFixed(2)}/5（${lv}）` };
+    },
+  },
+  {
+    id: "ach", title: "達成動機と完璧主義（AMS-R / SAPS）", perPage: 9,
+    about: "あなたの「達成したい」気持ちが、成功への期待から来ているのか、失敗への恐れから来ているのか。そして、高い基準が自分を追い詰めていないかを測ります。",
+    inst: "普段の自分に、どのくらい当てはまるかを選んでください。前半と後半で選択肢の段階数が変わります。",
+    items: [
+      ["hs", "fit4", "自分の力がどのくらいあるか、試せる状況が好きだ"],
+      ["hs", "fit4", "自分の能力を試せる場面に惹かれる"],
+      ["hs", "fit4", "自分の能力を活かせる状況だと楽しい"],
+      ["hs", "fit4", "少し難しいくらいの問題に取り組むのが好きだ"],
+      ["hs", "fit4", "自分の実力を試せる課題には、やる気が出る"],
+      ["ff", "fit4", "問題がすぐに理解できないと、不安になってくる"],
+      ["ff", "fit4", "誰にも気づかれないとしても、解けそうにない課題に取り組むのは怖い"],
+      ["ff", "fit4", "うまくいく自信がないことをするのは、落ち着かない"],
+      ["ff", "fit4", "自分にかかっている部分が大きい難しい場面では、失敗するのが怖い"],
+      ["ff", "fit4", "少し難しいことに取り組むと、不安を感じる"],
+      ["st", "agree7", "仕事や勉強の出来について、高い基準を持っている"],
+      ["st", "agree7", "とことん優れた結果を出したいという気持ちが強い"],
+      ["st", "agree7", "自分には最高の結果を期待している"],
+      ["st", "agree7", "自分に対する期待が高い"],
+      ["ds", "agree7", "ベストを尽くしても、それで十分だと思えたことがない"],
+      ["ds", "agree7", "自分のベストが、自分にとって満足のいくものだったためしがない"],
+      ["ds", "agree7", "自分の出来に満足することは、ほとんどない"],
+      ["ds", "agree7", "何かをやり終えたあと、「もっとうまくできたはず」とがっかりすることが多い"],
+    ].map(([sub, scale, text]) => ({ sub, scale, text })),
+    score(ans) {
+      const g = s => mean(itemScores(this, ans, it => it.sub === s));
+      const hs = g("hs"), ff = g("ff"), st = g("st"), ds = g("ds");
+      const motive = hs - ff >= 0.5 ? "成功志向型（挑戦を楽しめる）" : ff - hs >= 0.5 ? "失敗回避型（失敗への恐れが上回る）" : "拮抗型（挑戦したい気持ちと失敗の怖さが同じくらい）";
+      const perf = st >= 5 ? (ds >= 4 ? "不適応的完璧主義（基準が高く、自分を責めやすい）" : "適応的完璧主義（基準が高く、満足もできる）") : "非完璧主義（基準はほどほど）";
+      const html = `
+        <div class="card">
+          <h3 style="margin-top:0">達成動機（1〜4）</h3>
+          <div>成功への期待：<b>${hs.toFixed(2)}</b></div>${meter(hs, 1, 4)}
+          <div>失敗への恐れ：<b>${ff.toFixed(2)}</b></div>${meter(ff, 1, 4)}
+          <div>判定：<b>${motive}</b></div>
+          <h3>完璧主義（1〜7）</h3>
+          <div>基準の高さ：<b>${st.toFixed(2)}</b></div>${meter(st, 1, 7)}
+          <div>理想と現実のギャップ（自分への不満）：<b>${ds.toFixed(2)}</b></div>${meter(ds, 1, 7)}
+          <div>判定：<b>${perf}</b></div>
+          <p class="muted">判定の境目（基準の高さ 5以上、ギャップ 4以上、成功と恐れの差 0.5）は解釈のための目安です。</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p><b>失敗への恐れ</b>が強いと、「失敗するくらいなら最初からやらない」という先延ばしや回避が起きやすくなります。「達成したいのに動けない」状態の多くは、意志の弱さではなく、この恐れが原因です。</p>
+          <p>完璧主義のうち、<b>基準の高さ</b>そのものは成果につながる良い面ですが、<b>理想と現実のギャップ</b>（何をやっても満足できない）が高いと、抑うつ・不安・先延ばしと強く結びつくことがわかっています。</p>
+          <p>対策として有効なのは、「完璧にやる」ではなく「60点でいいから出す」を目標にすること、そして結果ではなく<b>取り組んだこと自体</b>を記録して自分を評価することです。</p>
+        </div>`;
+      return { html, text: `【達成動機 AMS-R / 完璧主義 SAPS】\n   - 成功への期待: ${hs.toFixed(2)}/4 ／ 失敗への恐れ: ${ff.toFixed(2)}/4 → ${motive}\n   - 基準の高さ: ${st.toFixed(2)}/7 ／ 理想と現実のギャップ: ${ds.toFixed(2)}/7 → ${perf}` };
+    },
+  },
+  {
+    id: "bscs", title: "セルフコントロール（BSCS）", scale: "fit5", perPage: 13,
+    about: "誘惑に負けず、長期的な目標のために自分をコントロールできる力を測ります。",
+    inst: "普段の自分に、どのくらい当てはまるかを選んでください。",
+    items: [
+      [1, "誘惑に負けないのが得意だ"],
+      [-1, "悪い習慣を、なかなかやめられない"],
+      [-1, "自分は怠け者だ"],
+      [-1, "言わなくていいことや、その場にそぐわないことを言ってしまう"],
+      [-1, "楽しければ、自分のためにならないこともしてしまう"],
+      [1, "自分のためにならないことは、きっぱり断れる"],
+      [-1, "もっと自制心があればいいのに、と思う"],
+      [1, "人から「意志が強いね」「自分に厳しいね」と言われる"],
+      [-1, "遊びや楽しいことに流されて、やるべきことが終わらないことがある"],
+      [-1, "集中するのが苦手だ"],
+      [1, "長期的な目標に向かって、コツコツ取り組める"],
+      [-1, "いけないとわかっていても、やめられないことがある"],
+      [-1, "他の選択肢をよく考えずに行動してしまうことが多い"],
+    ].map(([key, text]) => ({ key, text })),
+    score(ans) {
+      const sc = itemScores(this, ans);
+      const m = mean(sc);
+      const lv = band5(m);
+      const weakest = sc.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v).slice(0, 3);
+      const html = `
+        <div class="card">
+          <div><span class="big">${m.toFixed(2)}</span> / 5 ・ <b>${lv}</b>（合計 ${sum(sc)} / 65）</div>${meter(m, 1, 5)}
+          <h3>特に弱い部分</h3>
+          <ul>${weakest.map(w => `<li>${this.items[w.i].text}</li>`).join("")}</ul>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p>セルフコントロールが高い人は「意志が強い」というより、<b>そもそも誘惑の少ない環境を作るのが上手い</b>ことが研究でわかっています。スコアが低めでも、意志力に頼らず「スマホを別の部屋に置く」「やることを1つに絞る」「始める時間と場所を決めておく」など、環境と仕組みで補うのが最も効果的です。</p>
+        </div>`;
+      return { html, text: `【セルフコントロール BSCS】\n   - ${m.toFixed(2)}/5（${lv}）\n   - 特に弱い項目: ${weakest.map(w => this.items[w.i].text).join(" / ")}` };
+    },
+  },
+  {
+    id: "hsp", title: "HSP尺度（感覚処理感受性）", scale: "fit7", perPage: 9,
+    about: "刺激に敏感で、物事を深く処理する気質（HSP：Highly Sensitive Person）の度合いを測ります（Aron & Aron, 1997）。",
+    inst: "普段の自分に、どのくらい当てはまるかを選んでください。",
+    items: [
+      "強い刺激（大きな音・まぶしい光・人混みなど）に、すぐ圧倒されてしまう",
+      "周りの細かな変化や、ちょっとした違いによく気づく",
+      "他人の機嫌や気分に影響されやすい",
+      "痛みに敏感なほうだ",
+      "忙しい日には、ベッドや暗い部屋など、一人になれる場所に引きこもって刺激から逃れたくなる",
+      "カフェインの影響を受けやすい（コーヒーで眠れなくなる、ドキドキするなど）",
+      "まぶしい光、強いにおい、ごわごわした服の生地、近くのサイレンなどに圧倒されやすい",
+      "内面の世界（考えや想像、感じていること）が豊かで複雑だ",
+      "大きな音が不快だ",
+      "芸術や音楽に深く心を動かされる",
+      "神経が疲れきって、一人になるしかないと感じることがある",
+      "自分は真面目で、良心的なほうだ",
+      "ちょっとしたことでビクッと驚きやすい",
+      "短い時間にやることがたくさんあると、あたふたしてしまう",
+      "その場で人が居心地悪そうにしていると、照明や席を変えるなど、どうすれば快適になるかがわかる",
+      "一度にたくさんのことをやらされると、イライラする",
+      "ミスや忘れ物をしないよう、とても気をつけている",
+      "暴力的な映画やドラマは、なるべく見ないようにしている",
+      "周りでいろいろなことが起きていると、嫌な感じで神経が高ぶる",
+      "ひどくお腹が空くと、集中力が切れたり機嫌が悪くなったりする",
+      "生活の変化に動揺しやすい",
+      "繊細な香りや味、音、芸術作品に気づき、それを楽しめる",
+      "一度にいろいろなことが起きるのは不快だ",
+      "動揺したり圧倒されたりする状況を避けられるよう、生活を整えることを優先している",
+      "大きな音や騒がしい場面など、強い刺激に悩まされる",
+      "人と競ったり、人に見られながら作業したりすると、緊張して普段より実力が出せない",
+      "子どもの頃、親や先生から「敏感」「内気」だと見られていた",
+    ].map(text => ({ text })),
+    score(ans) {
+      const m = mean(itemScores(this, ans));
+      const lv = m >= 5.0 ? "高い（HSPの傾向が強い）" : m >= 4.3 ? "やや高い" : m >= 3.5 ? "中程度" : "低い";
+      const html = `
+        <div class="card">
+          <div><span class="big">${m.toFixed(2)}</span> / 7 ・ <b>${lv}</b></div>${meter(m, 1, 7)}
+          <p class="muted">公式の判定基準はありません。研究では、人口のおよそ2〜3割が感受性の高いグループに入るとされています。ここでの区分は目安です。</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">読み方</h3>
+          <p>感受性の高さは「弱さ」ではなく、良い環境ではより大きく伸び、悪い環境ではより大きく傷つく、という<b>環境の影響を受けやすい気質</b>だと考えられています（差次感受性）。恋愛でも、安心できる相手とは非常に深く満たされた関係を築ける一方、不安定な相手からは人一倍ダメージを受けやすくなります。</p>
+          <p class="muted">※ HSPは医学的な診断名ではありません。また、HSP尺度は神経症傾向（不安の感じやすさ）とも重なりが大きいことが指摘されており、この検査の科学的な裏付けは他の検査より一段弱めです。</p>
+        </div>`;
+      return { html, text: `【HSP尺度】\n   - ${m.toFixed(2)}/7（${lv}）` };
+    },
+  },
+];
+
+const $ = id => document.getElementById(id);
+const show = id => ["menu", "test", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const load = t => JSON.parse(localStorage.getItem("deep-" + t.id) || "{}");
+const store = (t, a) => localStorage.setItem("deep-" + t.id, JSON.stringify(a));
+const needed = t => t.items.length * (t.dual ? 2 : 1);
+const isDone = (t, a) => Object.keys(a).length >= needed(t);
+
+let cur = null, ans = {}, page = 0;
+
+function renderMenu() {
+  $("tlist").innerHTML = TESTS.map((t, i) => {
+    const a = load(t), n = Object.keys(a).length;
+    const st = isDone(t, a) ? `<span class="status done">完了</span>` : n ? `<span class="status part">途中 ${Math.round(n / needed(t) * 100)}%</span>` : `<span class="status">未回答</span>`;
+    return `<div class="card tcard"><div><div class="t">${t.title}${st}</div><div class="muted">${t.about}（${t.items.length}問）</div></div>
+      <div><button data-i="${i}">${isDone(t, a) ? "結果" : n ? "続き" : "開始"}</button></div></div>`;
+  }).join("");
+  $("tlist").querySelectorAll("button").forEach(b => b.onclick = () => openTest(TESTS[+b.dataset.i]));
+  const texts = TESTS.filter(t => isDone(t, load(t))).map(t => t.score(load(t)).text);
+  $("alltext").value = texts.length ? "【深掘り検査 結果まとめ】\n\n" + texts.join("\n\n") : "（まだ完了した検査はありません）";
+  show("menu");
+  window.scrollTo(0, 0);
+}
+
+function openTest(t) {
+  cur = t; ans = load(t);
+  if (isDone(t, ans)) return renderResult();
+  const keys = t.items.flatMap((_, i) => t.dual ? [i + "a", i + "b"] : [String(i)]);
+  const first = keys.findIndex(k => ans[k] === undefined);
+  page = Math.floor(parseInt(keys[first]) / t.perPage) || 0;
+  show("test");
+  renderPage();
+}
+
+function optsHTML(name, scaleKey, val) {
+  const sc = SCALES[scaleKey];
+  return `<div class="opts" style="grid-template-columns:repeat(${sc.labels.length},1fr)">` + sc.labels.map((lb, j) => {
+    const v = sc.from + j;
+    return `<label><input type="radio" name="${name}" value="${v}" ${val === v ? "checked" : ""}><span class="v">${v}</span>${lb}</label>`;
+  }).join("") + "</div>";
+}
+
+function pages() { return Math.ceil(cur.items.length / cur.perPage); }
+
+function renderPage() {
+  const t = cur, start = page * t.perPage;
+  $("ttitle").textContent = t.title;
+  $("tinst").innerHTML = t.inst;
+  $("qbox").innerHTML = t.items.slice(start, start + t.perPage).map((it, k) => {
+    const i = start + k;
+    if (t.dual) return `<div class="q" id="qq${i}"><div class="qt"><span class="num">${i + 1}.</span>${it.text}</div>
+      <div class="sub" id="s${i}a">① このお願い・行動をするとき、相手がどう反応するか<b>不安</b>ですか？</div>${optsHTML("q" + i + "a", "worry6", ans[i + "a"])}
+      <div class="sub" id="s${i}b">② 相手は<b>快く受け入れてくれる</b>と思いますか？</div>${optsHTML("q" + i + "b", "expect6", ans[i + "b"])}</div>`;
+    return `<div class="q" id="qq${i}"><div class="qt"><span class="num">${i + 1}.</span>${it.text}</div>${optsHTML("q" + i, it.scale || t.scale, ans[i])}</div>`;
+  }).join("");
+  $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
+    const k = e.target.name.slice(1);
+    ans[k] = +e.target.value;
+    store(cur, ans);
+    $("qq" + parseInt(k)).classList.remove("unanswered");
+    const s = $("s" + k); if (s) s.classList.remove("unanswered");
+    updateProgress();
+  }));
+  $("prev").disabled = page === 0;
+  $("next").textContent = page === pages() - 1 ? "結果を見る" : "次へ →";
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+function updateProgress() {
+  const n = Object.keys(ans).length;
+  $("ptext").textContent = `${n} / ${needed(cur)} 回答済み（ページ ${page + 1} / ${pages()}）`;
+  $("pbar").style.width = (n / needed(cur) * 100) + "%";
+}
+
+function renderResult() {
+  const r = cur.score(ans);
+  $("rtitle").textContent = cur.title + " の結果";
+  $("rbox").innerHTML = r.html;
+  show("result");
+  window.scrollTo(0, 0);
+}
+
+$("prev").onclick = () => { if (page > 0) { page--; renderPage(); } };
+$("tomenu").onclick = renderMenu;
+$("rmenu").onclick = renderMenu;
+$("redo").onclick = () => { page = 0; show("test"); renderPage(); };
+$("next").onclick = () => {
+  const t = cur, start = page * t.perPage, missing = [];
+  for (let i = start; i < Math.min(start + t.perPage, t.items.length); i++) {
+    if (t.dual) {
+      ["a", "b"].forEach(s => { if (ans[i + s] === undefined) { missing.push(i); $("s" + i + s).classList.add("unanswered"); } });
+    } else if (ans[i] === undefined) missing.push(i);
+  }
+  if (missing.length) {
+    missing.forEach(i => $("qq" + i).classList.add("unanswered"));
+    $("qq" + missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (page < pages() - 1) { page++; renderPage(); }
+  else renderResult();
+};
+$("copyall").onclick = () => {
+  navigator.clipboard.writeText($("alltext").value).then(() => { $("copyall").textContent = "コピーしました"; setTimeout(() => $("copyall").textContent = "まとめてコピー", 1500); });
+};
+
+renderMenu();
+</script>
+<script src="site.js"></script>
+</body>
+</html>

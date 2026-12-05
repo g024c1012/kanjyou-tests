@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>価値観検査（シュワルツ PVQ-40 日本語版）</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee;
+    --accent: #d97706;
+    --open: #8e5bd8; --enh: #e05a5a; --cons: #3a86e0; --trans: #3bb37a; --hed: #f2a33a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 12px; }
+  h3 { font-size: 1rem; margin: 16px 0 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px 20px; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: none; }
+  .q.unanswered .qt { color: #c03; }
+  .qt { margin-bottom: 8px; }
+  .qt .num { color: var(--muted); margin-right: 6px; font-size: .9rem; }
+  .opts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .opts label { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .7rem; color: var(--muted); padding: 6px 1px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; }
+  .opts input { display: none; }
+  .opts label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opts .v { font-size: 1rem; font-weight: bold; }
+  .nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .vrow { display: grid; grid-template-columns: 1.6em 7em 1fr 3.5em; gap: 8px; align-items: center; margin: 4px 0; font-size: .9rem; }
+  .vrow .rank { color: var(--muted); text-align: right; }
+  .dmeter { position: relative; height: 14px; background: var(--line); border-radius: 4px; }
+  .dmeter::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #999; }
+  .dmeter > div { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+  .vdesc { grid-column: 2 / -1; font-size: .78rem; color: var(--muted); margin: -4px 0 6px; }
+  .love { font-size: .9rem; background: #fff8ef; border-radius: 8px; padding: 10px 14px; margin-top: 8px; }
+  textarea { width: 100%; height: 200px; font-family: monospace; font-size: .8rem; }
+  ul li { margin-bottom: 4px; }
+  .hidden { display: none; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="intro">
+    <h1>価値観検査</h1>
+    <p class="muted">シュワルツ価値観尺度 PVQ-40（Schwartz et al., 2001）日本語訳版 ／ 全40問・約7分</p>
+    <div class="card">
+      <p>人生で何を大切にしているかを、世界中の研究で確認されている<b>10の基本的価値観</b>で測定します。</p>
+      <ul>
+        <li>各設問では、ある人物について説明しています。<b>その人があなたにどのくらい似ているか</b>を選んでください。</li>
+        <li>「こうあるべき」ではなく、実際の自分の感覚で答えてください。</li>
+        <li>回答はこのブラウザ内に自動保存されます（外部送信はしません）。</li>
+      </ul>
+      <button id="start">はじめる</button>
+      <button id="reset" class="ghost hidden">最初からやり直す</button>
+    </div>
+    <p class="muted">ほかの検査は上のメニュー、または <a href="index.html">ホーム</a> からどうぞ。</p>
+  </section>
+
+  <section id="test" class="hidden">
+    <div class="progress">
+      <div class="muted" id="ptext"></div>
+      <div class="bar"><div id="pbar"></div></div>
+    </div>
+    <div class="card" id="qbox"></div>
+    <div class="nav">
+      <button id="prev" class="ghost">← 前へ</button>
+      <button id="next">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1>結果</h1>
+    <div class="card muted">
+      価値観は「どれも大事」と答えがちなため、各価値観の平均から<b>あなたの全回答の平均を差し引いた値</b>で表示しています（シュワルツの推奨する採点方法）。プラスなら「あなたの中で優先度が高い」、マイナスなら「相対的に優先度が低い」ことを意味します。
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">10の価値観（優先度順）</h3>
+      <div id="vlist"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">4つの大きな方向性</h3>
+      <p class="muted">価値観は円環構造になっており、向かい合う価値観同士は両立しにくい関係にあります（変化 ⇔ 保守、自己高揚 ⇔ 自己超越）。</p>
+      <div id="hlist"></div>
+    </div>
+    <div class="card" id="love"></div>
+    <h2>結果テキスト</h2>
+    <p class="muted">コピーして AI やカウンセラーに渡すと、詳しい解釈を受けられます。</p>
+    <textarea id="rtext" readonly></textarea>
+    <div class="nav">
+      <button id="copy">テキストをコピー</button>
+      <button id="again" class="ghost">回答を見直す</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const VALUES = {
+  SD: { name: "自己決定", group: "open", desc: "自分で考え、選び、創造する自由。独立性と好奇心。",
+        love: "束縛や干渉を嫌い、お互いの自由と個性を尊重できる関係を求めます。相手に「何をするにも自分で決めたい」気持ちを理解してもらうことが大切です。" },
+  ST: { name: "刺激", group: "open", desc: "変化、冒険、ワクワクする人生。",
+        love: "マンネリが最大の敵。一緒に新しいことに挑戦できる相手と相性が良く、安定志向の強い相手とは「退屈」と「落ち着かない」ですれ違いやすいです。" },
+  HE: { name: "快楽", group: "hed", desc: "人生の楽しみや喜びを味わうこと。",
+        love: "一緒に楽しめるかどうかを重視します。食事・旅行・趣味などを全力で楽しめる相手と満たされやすく、ストイックすぎる相手とは合いにくい傾向があります。" },
+  AC: { name: "達成", group: "enh", desc: "能力を発揮し、社会的に認められる成功を収めること。",
+        love: "仕事や目標への打ち込みを理解し、応援してくれる相手を求めます。恋愛が後回しになりやすいので、相手に「大切にされていない」と思わせない工夫が必要です。" },
+  PO: { name: "権力", group: "enh", desc: "富、社会的地位、人や資源への影響力。",
+        love: "関係の主導権や、相手の社会的地位・経済力を気にする傾向があります。思いやりを重視する相手とは「打算的」と受け取られやすい点に注意が必要です。" },
+  SE: { name: "安全", group: "cons", desc: "自分や家族、社会の安全・安定・秩序。",
+        love: "経済的にも感情的にも安定した関係を求めます。長期的な将来設計を共有できる相手と相性が良く、刺激志向の相手には不安を感じやすいです。" },
+  CO: { name: "同調", group: "cons", desc: "社会の規範を守り、他人に迷惑をかけないこと。",
+        love: "礼儀やマナー、周囲からどう見られるかを大切にします。相手の常識外れな言動に強いストレスを感じやすい一方、穏やかで衝突の少ない関係を築けます。" },
+  TR: { name: "伝統", group: "cons", desc: "文化・慣習・信仰の尊重、謙虚さ、足るを知ること。",
+        love: "家族観や結婚観、冠婚葬祭などの考え方を重視します。結婚を視野に入れるなら、家族や伝統への考え方が近い相手を選ぶと衝突が少なくなります。" },
+  BE: { name: "博愛", group: "trans", desc: "家族・友人など身近な人の幸せを大切にし、誠実に尽くすこと。",
+        love: "パートナーへの誠実さと思いやりを最も大切にします。同じく身近な人を大事にする相手と深い信頼関係を築ける一方、尽くしすぎて疲れてしまうことには注意が必要です。" },
+  UN: { name: "普遍主義", group: "trans", desc: "すべての人への公正と寛容、自然や環境の保護。",
+        love: "社会や他者への公正さを重視します。差別的・排他的な言動をする相手には強い違和感を持ちやすく、価値観の深い部分で話が合う相手を求めます。" },
+};
+
+const GROUPS = {
+  open:  { name: "変化への開放性", vals: ["SD", "ST"], opp: "cons", desc: "新しいことや自由を求め、自分の道を切り開きたい" },
+  cons:  { name: "保守（安定）", vals: ["SE", "CO", "TR"], opp: "open", desc: "安定・秩序・伝統を守り、予測可能な生活を求める" },
+  enh:   { name: "自己高揚", vals: ["AC", "PO"], opp: "trans", desc: "自分の成功や地位、影響力を高めたい" },
+  trans: { name: "自己超越", vals: ["UN", "BE"], opp: "enh", desc: "自分よりも他者や社会の幸せを大切にしたい" },
+};
+
+// [value, text]（原版の項目順）
+const ITEMS = [
+  ["SD", "新しいアイデアを考えたり工夫したりするのが好き。人と同じではなく、自分なりのやり方でやりたい人。"],
+  ["PO", "お金持ちになりたい。お金や高い物をたくさん持ちたいと思っている人。"],
+  ["UN", "世界中の誰もが平等に扱われるべきだと思っている。どんな人にも同じチャンスがあるべきだと考える人。"],
+  ["AC", "自分の実力を見せることがとても大事。自分がやったことを、人に「すごい」と言われたい人。"],
+  ["SE", "安全な環境で暮らすことが大事。危ないことや、身の安全をおびやかすことは何でも避ける人。"],
+  ["ST", "人生でいろいろなことを経験したい。いつも新しくやってみたいことを探している人。"],
+  ["CO", "人は言われたことにはちゃんと従うべきだと思う。誰も見ていなくても、ルールは必ず守るべきだと考える人。"],
+  ["UN", "自分とは考え方の違う人の話も聞きたい。意見が合わなくても、相手のことを理解したいと思う人。"],
+  ["TR", "今あるもの以上を欲しがらないことが大事。人は今持っているもので満足すべきだと考える人。"],
+  ["HE", "楽しめるチャンスがあれば逃さない。自分が楽しいと思えることをするのが大事な人。"],
+  ["SD", "自分のことは自分で決めたい。何をするか、どう過ごすかを自由に選びたい人。"],
+  ["BE", "周りの人を助けることがとても大事。身近な人が幸せでいられるよう気にかけている人。"],
+  ["AC", "大きく成功することが大事。人から「すごい」と思われるのが好きな人。"],
+  ["SE", "自分の国が安全であることがとても大事。国は国内外の危険にしっかり備えるべきだと考える人。"],
+  ["ST", "リスクがあってもチャレンジするのが好き。いつも冒険を求めている人。"],
+  ["CO", "いつもきちんとした振る舞いをすることが大事。人から「それはダメでしょ」と言われるようなことはしたくない人。"],
+  ["PO", "自分が仕切って、人に指示を出す立場でいたい。人には自分の言うとおりに動いてほしい人。"],
+  ["BE", "友達を裏切らないことが大事。仲の良い人のためなら力を尽くしたい人。"],
+  ["UN", "人は自然を大切にすべきだと強く思っている。環境を守ることが大事な人。"],
+  ["TR", "宗教や信仰（神様・仏様やご先祖様を大切にする気持ちなど）が大事。その教えや習わしをしっかり守ろうとしている人。"],
+  ["SE", "身の回りが整っていて清潔なことが大事。散らかっているのが本当に嫌な人。"],
+  ["SD", "いろいろなことに興味を持つことが大事。好奇心旺盛で、どんなことでも理解しようとする人。"],
+  ["UN", "世界中の人が仲良く暮らすべきだと思っている。国や民族などの違いを超えて、平和を広めることが大事な人。"],
+  ["AC", "野心を持つことが大事。自分がどれだけできる人間かを見せたい人。"],
+  ["TR", "物事は昔からのやり方でやるのが一番だと思う。教わってきたしきたりや習慣を守ることが大事な人。"],
+  ["HE", "人生の楽しみを味わうことが大事。自分へのご褒美が好きな人。"],
+  ["BE", "人が必要としていることに応えるのが大事。知っている人のことは支えてあげたい人。"],
+  ["CO", "親や年上の人には、いつも敬意を払うべきだと思う。目上の人の言うことを素直に聞くのが大事だと考える人。"],
+  ["UN", "知らない人も含めて、誰もが公平に扱われてほしい。社会的に弱い立場の人を守ることが大事な人。"],
+  ["ST", "サプライズが好き。刺激のある人生を送ることが大事な人。"],
+  ["SE", "病気にならないよう気をつけている。健康でいることがとても大事な人。"],
+  ["AC", "人生で上を目指すことが大事。人よりいい結果を出そうと頑張る人。"],
+  ["BE", "自分を傷つけた人でも許すことが大事。相手のいいところを見て、恨まないようにしている人。"],
+  ["SD", "自立していることが大事。人に頼らず、自分の力でやっていきたい人。"],
+  ["SE", "政治や社会が安定していることが大事。世の中の秩序が守られることを気にかけている人。"],
+  ["CO", "いつも人に礼儀正しくすることが大事。人の迷惑になったり、イラッとさせたりしないよう気をつけている人。"],
+  ["HE", "人生を思いっきり楽しみたい。楽しい時間を過ごすことがとても大事な人。"],
+  ["TR", "謙虚で控えめでいることが大事。自分が目立たないようにしている人。"],
+  ["PO", "いつも自分が決める側でいたい。リーダーでいるのが好きな人。"],
+  ["UN", "自然に合わせて生きることが大事。人間が自然を作り変えるべきではないと思う人。"],
+].map(([value, text]) => ({ value, text }));
+
+const LABELS = ["全く似ていない", "似ていない", "あまり似ていない", "少し似ている", "似ている", "とても似ている"];
+const PER_PAGE = 10;
+const PAGES = ITEMS.length / PER_PAGE;
+const STORE = "pvq40-answers";
+let answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+let page = 0;
+
+const $ = id => document.getElementById(id);
+const show = id => ["intro", "test", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const save = () => localStorage.setItem(STORE, JSON.stringify(answers));
+const answeredCount = () => Object.keys(answers).length;
+
+function renderPage() {
+  const start = page * PER_PAGE;
+  $("qbox").innerHTML = ITEMS.slice(start, start + PER_PAGE).map((it, i) => {
+    const idx = start + i;
+    const opts = LABELS.map((lb, v) =>
+      `<label><input type="radio" name="q${idx}" value="${v + 1}" ${answers[idx] === v + 1 ? "checked" : ""}><span class="v">${v + 1}</span>${lb}</label>`
+    ).join("");
+    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div><div class="opts">${opts}</div></div>`;
+  }).join("");
+  $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
+    const idx = +e.target.name.slice(1);
+    answers[idx] = +e.target.value;
+    save();
+    $("qq" + idx).classList.remove("unanswered");
+    updateProgress();
+  }));
+  $("prev").disabled = page === 0;
+  $("next").textContent = page === PAGES - 1 ? "結果を見る" : "次へ →";
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+function updateProgress() {
+  const n = answeredCount();
+  $("ptext").textContent = `${n} / ${ITEMS.length} 問回答済み（ページ ${page + 1} / ${PAGES}）`;
+  $("pbar").style.width = (n / ITEMS.length * 100) + "%";
+}
+
+function meter(v, color) {
+  const w = Math.min(Math.abs(v), 2.5) / 2.5 * 50;
+  const left = v >= 0 ? 50 : 50 - w;
+  return `<div class="dmeter"><div style="left:${left}%;width:${w}%;background:${color}"></div></div>`;
+}
+const fmt = v => (v >= 0 ? "+" : "") + v.toFixed(2);
+
+function renderResult() {
+  const sum = {}, cnt = {};
+  let total = 0;
+  ITEMS.forEach((it, i) => {
+    sum[it.value] = (sum[it.value] || 0) + answers[i];
+    cnt[it.value] = (cnt[it.value] || 0) + 1;
+    total += answers[i];
+  });
+  const mrat = total / ITEMS.length;
+  const score = {};
+  for (const k in VALUES) score[k] = sum[k] / cnt[k] - mrat;
+  const ranked = Object.keys(VALUES).sort((a, b) => score[b] - score[a]);
+
+  $("vlist").innerHTML = ranked.map((k, i) => `
+    <div class="vrow"><div class="rank">${i + 1}</div><div>${VALUES[k].name}</div>${meter(score[k], `var(--${VALUES[k].group})`)}<div class="muted">${fmt(score[k])}</div>
+    <div class="vdesc">${VALUES[k].desc}</div></div>`).join("");
+
+  const gscore = {};
+  for (const g in GROUPS) gscore[g] = GROUPS[g].vals.reduce((a, v) => a + score[v], 0) / GROUPS[g].vals.length;
+  $("hlist").innerHTML = ["open", "cons", "enh", "trans"].map(g => `
+    <div class="vrow"><div></div><div>${GROUPS[g].name}</div>${meter(gscore[g], `var(--${g})`)}<div class="muted">${fmt(gscore[g])}</div>
+    <div class="vdesc">${GROUPS[g].desc}</div></div>`).join("");
+
+  const top = ranked.slice(0, 3);
+  const topGroup = Object.keys(GROUPS).sort((a, b) => gscore[b] - gscore[a])[0];
+  const oppGroup = GROUPS[GROUPS[topGroup].opp];
+  $("love").innerHTML = `
+    <h3 style="margin-top:0">恋愛・パートナー選びへの活かし方</h3>
+    <p class="muted">研究では、性格が似ているかどうかよりも、<b>大切にしている価値観が近いかどうか</b>のほうが、長期的な関係の満足度と結びつきやすいことが示されています。</p>
+    ${top.map(k => `<div class="love"><b>${VALUES[k].name}（あなたの第${top.indexOf(k) + 1}位）：</b>${VALUES[k].love}</div>`).join("")}
+    <h3>ぶつかりやすい相手</h3>
+    <p>あなたは「<b>${GROUPS[topGroup].name}</b>」の方向性が最も強いため、その反対側にある「<b>${oppGroup.name}</b>」（${oppGroup.desc}）を強く重視する相手とは、根本的な価値観ですれ違いやすい傾向があります。惹かれ合うことはあっても、長く付き合う場合は「どこまで譲れるか」を早めに話し合っておくと安心です。</p>`;
+
+  const lines = ["【シュワルツ価値観 PVQ-40 結果】（全回答平均からの差。プラス=優先度が高い）", "", "■ 10の価値観（優先度順）"];
+  ranked.forEach((k, i) => lines.push(`   ${i + 1}. ${VALUES[k].name}: ${fmt(score[k])}`));
+  lines.push("", "■ 4つの方向性");
+  for (const g of ["open", "cons", "enh", "trans"]) lines.push(`   - ${GROUPS[g].name}: ${fmt(gscore[g])}`);
+  lines.push("", `（全回答の平均: ${mrat.toFixed(2)} / 6）`);
+  $("rtext").value = lines.join("\n");
+
+  show("result");
+  window.scrollTo(0, 0);
+}
+
+$("start").onclick = () => {
+  const first = ITEMS.findIndex((_, i) => !answers[i]);
+  if (first === -1) return renderResult();
+  page = Math.floor(first / PER_PAGE);
+  show("test");
+  renderPage();
+};
+$("reset").onclick = () => {
+  if (!confirm("回答をすべて消去して最初からやり直しますか？")) return;
+  answers = {}; save(); page = 0; show("test"); renderPage();
+};
+$("prev").onclick = () => { if (page > 0) { page--; renderPage(); } };
+$("next").onclick = () => {
+  const start = page * PER_PAGE;
+  const missing = [];
+  for (let i = start; i < start + PER_PAGE; i++) if (!answers[i]) missing.push(i);
+  if (missing.length) {
+    missing.forEach(i => $("qq" + i).classList.add("unanswered"));
+    $("qq" + missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (page < PAGES - 1) { page++; renderPage(); }
+  else renderResult();
+};
+$("again").onclick = () => { page = 0; show("test"); renderPage(); };
+$("copy").onclick = () => {
+  navigator.clipboard.writeText($("rtext").value).then(() => { $("copy").textContent = "コピーしました"; setTimeout(() => $("copy").textContent = "テキストをコピー", 1500); });
+};
+
+if (answeredCount() > 0) {
+  $("start").textContent = answeredCount() === ITEMS.length ? "結果を見る" : `続きから再開（${answeredCount()}問回答済み）`;
+  $("reset").classList.remove("hidden");
+}
+</script>
+<script src="site.js"></script>
+</body>
+</html>

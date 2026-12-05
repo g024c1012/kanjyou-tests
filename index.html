@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>心理検査セット</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  :root {
+    --bg: #f4f5f8; --card: #fff; --text: #1f2430; --muted: #667085; --line: #e4e6ee;
+    --accent: #3d4db7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    background:
+      radial-gradient(ellipse at top left, #e8ecff 0%, transparent 45%),
+      radial-gradient(ellipse at bottom right, #f3e8ff 0%, transparent 40%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 16px 80px; }
+  h1 { font-size: 1.7rem; margin: 8px 0 6px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.05rem; margin: 28px 0 12px; color: #333; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px 16px;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .card:hover {
+    border-color: #c5c9e8;
+    box-shadow: 0 6px 20px rgba(61, 77, 183, 0.08);
+    transform: translateY(-1px);
+  }
+  .card .title { font-weight: 700; font-size: 1.05rem; }
+  .card .meta { color: var(--muted); font-size: .88rem; grid-column: 1 / -1; margin-top: -4px; }
+  .card .go {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: .85rem;
+    white-space: nowrap;
+  }
+  .status {
+    display: inline-block;
+    font-size: .75rem;
+    padding: 1px 8px;
+    border-radius: 999px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .status.done { background: #d9f2e3; color: #1e7d4a; }
+  .status.part { background: #fff1d6; color: #9a6400; }
+  .status.none { background: #eef0f5; color: #667085; }
+  .note {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  .note strong { color: var(--text); }
+  ol { margin: 8px 0 0; padding-left: 1.3em; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>心理検査セット</h1>
+  <p class="lead">科学的な根拠のある性格・価値観・愛着の検査をまとめたサイトです。回答はあなたのブラウザ内だけに保存され、外部には送られません。</p>
+
+  <h2>基本セット</h2>
+  <a class="card" href="bigfive.html" id="c-bigfive">
+    <div class="title">ビッグファイブ性格検査 <span class="status none" data-status></span></div>
+    <div class="go">開く</div>
+    <div class="meta">IPIP-NEO-120 ／ 120問・約15〜20分 ／ 性格の5特性と30側面</div>
+  </a>
+  <a class="card" href="hexaco.html" id="c-hexaco">
+    <div class="title">HEXACO性格検査 <span class="status none" data-status></span></div>
+    <div class="go">開く</div>
+    <div class="meta">HEXACO-60 ／ 60問・約10分 ／ 正直さ・謙虚さを含む6特性</div>
+  </a>
+  <a class="card" href="ecr-r.html" id="c-ecrr">
+    <div class="title">愛着スタイル検査 <span class="status none" data-status></span></div>
+    <div class="go">開く</div>
+    <div class="meta">ECR-R ／ 36問・約5〜8分 ／ 恋愛での不安と回避</div>
+  </a>
+  <a class="card" href="values.html" id="c-values">
+    <div class="title">価値観検査 <span class="status none" data-status></span></div>
+    <div class="go">開く</div>
+    <div class="meta">シュワルツ PVQ-40 ／ 40問・約7分 ／ 人生で大切にしていること</div>
+  </a>
+
+  <h2>深掘りセット</h2>
+  <a class="card" href="deep.html" id="c-deep">
+    <div class="title">深掘り心理検査セット <span class="status none" data-status></span></div>
+    <div class="go">開く</div>
+    <div class="meta">PHQ-9 / GAD-7 / 拒絶感受性 / 自尊感情 など ／ 約30〜40分</div>
+  </a>
+
+  <h2>受け方のおすすめ</h2>
+  <div class="note">
+    <ol>
+      <li><strong>ビッグファイブ</strong> → <strong>HEXACO</strong>（性格の全体像）</li>
+      <li><strong>愛着スタイル</strong> → <strong>価値観</strong>（恋愛・相手選び）</li>
+      <li>気になるところがあれば <strong>深掘りセット</strong></li>
+    </ol>
+    <p style="margin:10px 0 0">途中で閉じても続きから再開できます。結果テキストをコピーして、相談や自己分析に使えます。</p>
+  </div>
+</div>
+<script src="site.js"></script>
+<script>
+function countAnswers(raw) {
+  try {
+    return Object.keys(JSON.parse(raw || "{}")).length;
+  } catch (e) {
+    return 0;
+  }
+}
+function setStatus(id, done, total) {
+  const el = document.querySelector("#" + id + " [data-status]");
+  if (!el) return;
+  if (done <= 0) {
+    el.textContent = "未回答";
+    el.className = "status none";
+  } else if (done >= total) {
+    el.textContent = "完了";
+    el.className = "status done";
+  } else {
+    el.textContent = "途中 " + Math.round(done / total * 100) + "%";
+    el.className = "status part";
+  }
+}
+setStatus("c-bigfive", countAnswers(localStorage.getItem("bigfive-ipip120-answers")), 120);
+setStatus("c-hexaco", countAnswers(localStorage.getItem("hexaco60-answers")), 60);
+setStatus("c-ecrr", countAnswers(localStorage.getItem("ecrr-answers")), 36);
+setStatus("c-values", countAnswers(localStorage.getItem("pvq40-answers")), 40);
+
+const deepIds = ["phqgad", "rsq", "rses", "scs", "bfne", "ach", "bscs", "hsp"];
+let deepDone = 0, deepPart = 0;
+deepIds.forEach(id => {
+  const n = countAnswers(localStorage.getItem("deep-" + id));
+  if (n > 0) deepPart++;
+  // 完了判定は deep.html 側と完全一致しないが、何かしら答えている数で進捗を示す
+});
+const deepKeys = deepIds.map(id => "deep-" + id);
+let anyDeep = 0;
+deepKeys.forEach(k => { anyDeep += countAnswers(localStorage.getItem(k)); });
+const deepEl = document.querySelector("#c-deep [data-status]");
+if (deepEl) {
+  if (anyDeep <= 0) {
+    deepEl.textContent = "未回答";
+    deepEl.className = "status none";
+  } else {
+    deepEl.textContent = "進行中";
+    deepEl.className = "status part";
+  }
+}
+</script>
+</body>
+</html>

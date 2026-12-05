@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEXACO性格検査（HEXACO-60 日本語版）</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee;
+    --accent: #2a9d8f;
+    --H: #b5179e; --E: #e05a5a; --X: #f2a33a; --A: #3bb37a; --C: #3a86e0; --O: #8e5bd8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px 20px; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: none; }
+  .q.unanswered .qt { color: #c03; }
+  .qt { margin-bottom: 8px; }
+  .qt .num { color: var(--muted); margin-right: 6px; font-size: .9rem; }
+  .opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .opts label { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .75rem; color: var(--muted); padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; }
+  .opts input { display: none; }
+  .opts label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opts .v { font-size: 1rem; font-weight: bold; }
+  .nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .domain { border-left: 6px solid; }
+  .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .dname { font-size: 1.15rem; font-weight: bold; }
+  .score { font-weight: bold; }
+  .meter { position: relative; height: 12px; background: var(--line); border-radius: 6px; margin: 6px 0 10px; }
+  .meter > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+  .meter::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #999; }
+  .tag { display: inline-block; font-size: .75rem; padding: 0 8px; border-radius: 10px; background: var(--line); }
+  .love { font-size: .85rem; background: #fff5f8; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+  textarea { width: 100%; height: 180px; font-family: monospace; font-size: .8rem; }
+  .hidden { display: none; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="intro">
+    <h1>HEXACO性格検査</h1>
+    <p class="muted">HEXACO-60（Ashton &amp; Lee, 2009）日本語訳版 ／ 全60問・約10分</p>
+    <div class="card">
+      <p>ビッグファイブに「<b>正直さ－謙虚さ（H）</b>」を加えた6因子モデルで性格を測定します。</p>
+      <p class="muted">ビッグファイブとの違い：HEXACOでは「怒りっぽさ」は協調性側に、「感傷性・人への頼りやすさ」は情動性側に含まれます。そのため、同じ名前の特性でもビッグファイブとは結果がずれることがあります。</p>
+      <ul>
+        <li>今の普段の自分に近いものを、直感で選んでください。</li>
+        <li>回答はこのブラウザ内に自動保存されます（外部送信はしません）。</li>
+      </ul>
+      <button id="start">はじめる</button>
+      <button id="reset" class="ghost hidden">最初からやり直す</button>
+    </div>
+    <p class="muted">ほかの検査は上のメニュー、または <a href="index.html">ホーム</a> からどうぞ。</p>
+  </section>
+
+  <section id="test" class="hidden">
+    <div class="progress">
+      <div class="muted" id="ptext"></div>
+      <div class="bar"><div id="pbar"></div></div>
+    </div>
+    <div class="card" id="qbox"></div>
+    <div class="nav">
+      <button id="prev" class="ghost">← 前へ</button>
+      <button id="next">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1>結果</h1>
+    <div class="card muted">
+      スコアは各特性10問の平均（1〜5）で、中央線が3です。標準データと比較した偏差値ではなく、あなた自身の自己評価としての傾向の強さを表します。
+    </div>
+    <div id="rbox"></div>
+    <h2>結果テキスト</h2>
+    <p class="muted">コピーして AI やカウンセラーに渡すと、詳しい解釈を受けられます。</p>
+    <textarea id="rtext" readonly></textarea>
+    <div class="nav">
+      <button id="copy">テキストをコピー</button>
+      <button id="again" class="ghost">回答を見直す</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const DOMAINS = {
+  H: { name: "正直さ－謙虚さ", en: "Honesty-Humility",
+       high: "人を操作したりずるをしたりせず、誠実で公正。地位や富、特別扱いにこだわらず、謙虚です。",
+       low: "自分の利益のためにお世辞や駆け引きを使うことに抵抗が少なく、富や地位、特別扱いを求める傾向があります。",
+       love: "Hは浮気のしにくさ・パートナーへの誠実さを最もよく予測する特性です。長期の相手として最も重視されやすい一方、低い人は短期的な恋愛や駆け引きに強い傾向があります。相手のHを見るには「店員への態度」「見ていないところでのズル」「お金や肩書きへの執着」に注目すると有効です。" },
+  E: { name: "情動性", en: "Emotionality",
+       high: "危険や不安を感じやすく、つらいときには誰かの支えを求めます。人との別れや他人の感情に強く心を動かされます。",
+       low: "身の危険やストレスにも動じにくく、感情的な支えがなくても一人で困難に対処できます。感傷的になりにくいタイプです。",
+       love: "高い人は共感力が高く、愛情を深く感じる一方、相手からの安心感やサポートを強く必要とします。低い人は頼もしく自立していますが、相手に「冷たい」「共感してくれない」と感じさせることがあるので、気持ちを言葉にする意識が大切です。" },
+  X: { name: "外向性", en: "eXtraversion",
+       high: "自分に自信があり、人前で話したり集団をリードしたりするのが得意。社交的で、明るく活発です。",
+       low: "自分を控えめに評価しがちで、人前に立つことや大勢との交流を好みません。落ち着いていて、一人の時間を大切にします。",
+       love: "HEXACOの外向性は「社会的な自信」を強く含みます。出会いの場面で有利に働き、自分からアプローチできるかに直結します。低い人は、少人数やメッセージ中心の場で本来の魅力を出しやすいです。" },
+  A: { name: "協調性（寛容さ）", en: "Agreeableness",
+       high: "人を許しやすく、批判的にならず、意見の違いにも柔軟。怒りを感じにくく、穏やかです。",
+       low: "相手の過ちに厳しく、恨みを持ち続けたり、意見を曲げなかったりする傾向。怒りを感じやすく、率直に反論します。",
+       love: "HEXACOの協調性は「怒りっぽさ・許しやすさ」が中心で、喧嘩の頻度や仲直りのしやすさに直結します。低い人は、口論のときに「勝とうとしない」「その場で結論を出さない」ルールを持つと関係が安定しやすくなります。" },
+  C: { name: "誠実性", en: "Conscientiousness",
+       high: "計画的で整理整頓ができ、細部にまで注意を払い、目標に向かって努力します。慎重に考えてから行動します。",
+       low: "その場の気分で動き、計画や細部にこだわりません。柔軟で気楽な一方、ミスや段取りの悪さが出やすいタイプです。",
+       love: "約束を守る、連絡がマメ、生活が安定している、という形で現れ、長期的なパートナーとしての評価を大きく左右します。低い人は「約束の時間」「返信」など、相手が信頼を判断しやすいポイントだけでも押さえると効果的です。" },
+  O: { name: "開放性", en: "Openness to Experience",
+       high: "芸術や自然の美しさに惹かれ、知的好奇心が強く、想像力豊か。型破りな考えや人にも興味を持ちます。",
+       low: "芸術や抽象的な議論にはあまり興味がなく、実際的で、慣れ親しんだ考え方を好みます。",
+       love: "開放性は、デートの過ごし方や会話の深さの好みに影響します。相手と大きく違うと「話が合わない」「退屈」と感じやすい特性なので、似ている相手のほうが満足しやすい傾向があります。" },
+};
+const ORDER = ["H", "E", "X", "A", "C", "O"];
+
+// [domain, key, text]  key: -1 = 逆転項目（原版の項目順）
+const ITEMS = [
+  ["O", -1, "美術館やギャラリーに行っても、たぶん退屈してしまう"],
+  ["C", 1, "ギリギリになって慌てないように、前もって計画を立てて準備する"],
+  ["A", 1, "ひどいことをされた相手でも、いつまでも根に持つことはほとんどない"],
+  ["X", 1, "全体的に見て、今の自分にまあまあ満足している"],
+  ["E", 1, "大雨や台風など、天気が悪い中を出かけなければならないとしたら怖い"],
+  ["H", 1, "たとえ効果があるとしても、給料や評価を上げてもらうために上司にゴマをすったりはしない"],
+  ["O", 1, "外国の歴史や政治について知るのは面白いと思う"],
+  ["C", 1, "目標に向かっているときは、自分をかなり追い込んで頑張ることが多い"],
+  ["A", -1, "「人に厳しすぎる」「人の欠点ばかり言う」と言われることがある"],
+  ["X", -1, "会議や話し合いの場で、自分の意見を言うことはほとんどない"],
+  ["E", 1, "どうでもいいような小さなことまで、つい心配してしまうことがある"],
+  ["H", -1, "絶対にバレないなら、1億円を盗んでもいいと思う"],
+  ["O", 1, "小説や曲、絵などの作品を自分で作ってみたら楽しそうだと思う"],
+  ["C", -1, "何かをするとき、細かいところまではあまり気にしない"],
+  ["A", -1, "「頑固すぎる」と言われることがある"],
+  ["X", 1, "一人で黙々とする仕事より、人とたくさん関わる仕事のほうがいい"],
+  ["E", 1, "つらいことがあったとき、誰かに慰めてもらわないとやっていけない"],
+  ["H", 1, "お金をたくさん持つことには、それほどこだわりがない"],
+  ["O", -1, "常識外れの過激な考えに耳を傾けるのは、時間の無駄だと思う"],
+  ["C", -1, "じっくり考えるより、その場の気分で決めることが多い"],
+  ["A", -1, "「短気だ」「すぐ怒る」と思われている"],
+  ["X", 1, "たいていの日は、明るく前向きな気分で過ごしている"],
+  ["E", 1, "人が泣いているのを見ると、自分までもらい泣きしそうになる"],
+  ["H", -1, "自分は普通の人よりも、もっと大事に扱われるべきだと思う"],
+  ["O", 1, "機会があれば、クラシックのコンサートに行ってみたい"],
+  ["C", -1, "段取りが悪かったり、物が散らかっていたりして、仕事や作業で困ることがある"],
+  ["A", 1, "ひどいことをされても「水に流して忘れよう」と考えるほうだ"],
+  ["X", -1, "自分は人から好かれない、人気のない人間だと思う"],
+  ["E", 1, "ケガや事故など、身の危険に関してはかなり怖がりだ"],
+  ["H", -1, "頼みごとがある相手には、つまらない冗談でも笑ってあげる"],
+  ["O", -1, "図鑑や百科事典をパラパラ眺めて楽しいと思ったことは、あまりない"],
+  ["C", -1, "怒られない程度の最低限しか、仕事や勉強をしない"],
+  ["A", 1, "人のことを評価するとき、甘めに見てしまうほうだ"],
+  ["X", 1, "人が集まる場では、たいてい自分から先に話しかけたり動いたりする"],
+  ["E", -1, "ほとんどの人に比べて、自分は心配性ではないほうだ"],
+  ["H", 1, "どんなに大きな金額を積まれても、賄賂（不正なお金）は絶対に受け取らない"],
+  ["O", 1, "「想像力が豊かだね」とよく言われる"],
+  ["C", 1, "時間がかかっても、仕事はいつもミスなく正確にやろうとする"],
+  ["A", 1, "人と意見がぶつかったとき、わりと柔軟に考えを変えられる"],
+  ["X", 1, "新しい場所に行ったら、まず友達を作る"],
+  ["E", -1, "つらい状況でも、誰かに気持ちを支えてもらわずに一人で乗り越えられる"],
+  ["H", -1, "高級ブランド品など、高い物を持てたらすごくうれしいと思う"],
+  ["O", 1, "普通とは違う、変わった考えを持つ人が好きだ"],
+  ["C", -1, "考える前に動いてしまうせいで、ミスが多い"],
+  ["A", 1, "たいていの人は、自分よりも怒りっぽいと思う"],
+  ["X", -1, "たいていの人は、自分より明るくて元気があると思う"],
+  ["E", 1, "親しい人が遠くへ行って、しばらく会えなくなるときは、強く心が揺さぶられる"],
+  ["H", -1, "自分が偉い人・地位の高い人だと、周りに知ってほしい"],
+  ["O", -1, "自分は芸術的・クリエイティブなタイプではないと思う"],
+  ["C", 1, "「完璧主義だね」とよく言われる"],
+  ["A", 1, "人がたくさんミスをしても、文句や悪口はほとんど言わない"],
+  ["X", -1, "自分には価値がない、と感じることがある"],
+  ["E", -1, "緊急事態が起きても、自分はパニックにはならないと思う"],
+  ["H", 1, "何かしてもらうためだけに、好きでもない相手に好きなふりはしない"],
+  ["O", -1, "「人生の意味とは」のような哲学的な話をするのは退屈だ"],
+  ["C", -1, "計画どおりに進めるより、その時に思いついたことをやるほうが好きだ"],
+  ["A", -1, "「それは間違っている」と言われたら、まず言い返したくなる"],
+  ["X", 1, "グループの中では、みんなを代表して発言する役になることが多い"],
+  ["E", -1, "他の人がしんみり・ジーンとくるような場面でも、自分はあまり感情が動かない"],
+  ["H", -1, "絶対にバレないなら、偽札を使ってみたい気持ちになると思う"],
+].map(([domain, key, text]) => ({ domain, key, text }));
+
+const LABELS = ["全く当てはまらない", "あまり当てはまらない", "どちらともいえない", "やや当てはまる", "非常に当てはまる"];
+const PER_PAGE = 10;
+const PAGES = ITEMS.length / PER_PAGE;
+const STORE = "hexaco60-answers";
+let answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+let page = 0;
+
+const $ = id => document.getElementById(id);
+const show = id => ["intro", "test", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const save = () => localStorage.setItem(STORE, JSON.stringify(answers));
+const answeredCount = () => Object.keys(answers).length;
+
+function renderPage() {
+  const start = page * PER_PAGE;
+  $("qbox").innerHTML = ITEMS.slice(start, start + PER_PAGE).map((it, i) => {
+    const idx = start + i;
+    const opts = LABELS.map((lb, v) =>
+      `<label><input type="radio" name="q${idx}" value="${v + 1}" ${answers[idx] === v + 1 ? "checked" : ""}><span class="v">${v + 1}</span>${lb}</label>`
+    ).join("");
+    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div><div class="opts">${opts}</div></div>`;
+  }).join("");
+  $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
+    const idx = +e.target.name.slice(1);
+    answers[idx] = +e.target.value;
+    save();
+    $("qq" + idx).classList.remove("unanswered");
+    updateProgress();
+  }));
+  $("prev").disabled = page === 0;
+  $("next").textContent = page === PAGES - 1 ? "結果を見る" : "次へ →";
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+function updateProgress() {
+  const n = answeredCount();
+  $("ptext").textContent = `${n} / ${ITEMS.length} 問回答済み（ページ ${page + 1} / ${PAGES}）`;
+  $("pbar").style.width = (n / ITEMS.length * 100) + "%";
+}
+
+function level(m) {
+  if (m >= 4.0) return "高い";
+  if (m >= 3.4) return "やや高い";
+  if (m > 2.6) return "中程度";
+  if (m > 2.0) return "やや低い";
+  return "低い";
+}
+
+function renderResult() {
+  const sums = {};
+  ITEMS.forEach((it, i) => { sums[it.domain] = (sums[it.domain] || 0) + (it.key === 1 ? answers[i] : 6 - answers[i]); });
+  const pct = m => ((m - 1) / 4 * 100).toFixed(1) + "%";
+  const lines = ["【HEXACO-60 結果】（各スコアは1〜5の平均、3が中央）", ""];
+  $("rbox").innerHTML = ORDER.map(d => {
+    const D = DOMAINS[d], m = sums[d] / 10;
+    lines.push(`■ ${D.name}（${d}）: ${m.toFixed(2)}（${level(m)}）`);
+    const desc = m >= 3.4 ? D.high : m <= 2.6 ? D.low : `中程度です。状況によって両方の面が出るタイプです。<br>高い場合：${D.high}<br>低い場合：${D.low}`;
+    return `
+      <div class="card domain" style="border-left-color:var(--${d})">
+        <div class="dhead"><span class="dname">${D.name} <span class="muted">${D.en}</span></span>
+          <span><span class="score">${m.toFixed(2)}</span> <span class="muted">/ 5</span> <span class="tag">${level(m)}</span></span></div>
+        <div class="meter"><div style="width:${pct(m)};background:var(--${d})"></div></div>
+        <p class="muted">${desc}</p>
+        <div class="love"><b>恋愛との関係：</b>${D.love}</div>
+      </div>`;
+  }).join("");
+  $("rtext").value = lines.join("\n");
+  show("result");
+  window.scrollTo(0, 0);
+}
+
+$("start").onclick = () => {
+  const first = ITEMS.findIndex((_, i) => !answers[i]);
+  if (first === -1) return renderResult();
+  page = Math.floor(first / PER_PAGE);
+  show("test");
+  renderPage();
+};
+$("reset").onclick = () => {
+  if (!confirm("回答をすべて消去して最初からやり直しますか？")) return;
+  answers = {}; save(); page = 0; show("test"); renderPage();
+};
+$("prev").onclick = () => { if (page > 0) { page--; renderPage(); } };
+$("next").onclick = () => {
+  const start = page * PER_PAGE;
+  const missing = [];
+  for (let i = start; i < start + PER_PAGE; i++) if (!answers[i]) missing.push(i);
+  if (missing.length) {
+    missing.forEach(i => $("qq" + i).classList.add("unanswered"));
+    $("qq" + missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (page < PAGES - 1) { page++; renderPage(); }
+  else renderResult();
+};
+$("again").onclick = () => { page = 0; show("test"); renderPage(); };
+$("copy").onclick = () => {
+  navigator.clipboard.writeText($("rtext").value).then(() => { $("copy").textContent = "コピーしました"; setTimeout(() => $("copy").textContent = "テキストをコピー", 1500); });
+};
+
+if (answeredCount() > 0) {
+  $("start").textContent = answeredCount() === ITEMS.length ? "結果を見る" : `続きから再開（${answeredCount()}問回答済み）`;
+  $("reset").classList.remove("hidden");
+}
+</script>
+<script src="site.js"></script>
+</body>
+</html>
