@@ -6,7 +6,7 @@
 <title>深掘り心理検査セット</title>
 <link rel="stylesheet" href="site.css">
 <style>
-  :root { --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee; --accent: #5b5bd6; --warn: #c0392b; }
+  :root { --bg: #FBF0D8; --card: #FFF9F0; --text: #2c2926; --muted: #6f675e; --line: #eadcc6; --accent: #5b5bd6; --warn: #c0392b; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
@@ -53,7 +53,7 @@
 
   <section id="menu">
     <h1>深掘り心理検査セット</h1>
-    <p class="muted">ビッグファイブ・HEXACO・愛着スタイル・価値観の結果を、さらに深く掘り下げるための検査集です。好きな順番で受けられます。回答はこのブラウザ内に自動保存されます（外部送信はしません）。ほかの検査は上のメニュー、または <a href="index.html">ホーム</a> からどうぞ。</p>
+    <p class="muted">ビッグファイブ・HEXACO・愛着スタイル・価値観の結果を、さらに深く掘り下げるための検査集です。検査ごとに裏付けの強さが違います。「注意」と書いてあるものは、点数が標準化された検査結果にはなりません。回答はこのブラウザ内に自動保存されます（外部送信はしません）。</p>
     <div id="tlist"></div>
     <h2>まとめ結果テキスト</h2>
     <p class="muted">完了した検査の結果がここにまとまります。コピーして AI やカウンセラーに渡してください。</p>
@@ -129,7 +129,7 @@ const TESTS = [
   {
     id: "phqgad", title: "心の状態チェック（PHQ-9 / GAD-7）", scale: "freq4", perPage: 8,
     about: "この2週間の落ち込み（うつ）と不安の状態を測ります。医療現場でも使われる標準的なスクリーニング検査です。",
-    inst: "<b>この2週間</b>、次のようなことにどのくらいの頻度で悩まされましたか？",
+    inst: "<b>この2週間</b>、次のようなことにどのくらいの頻度で悩まされましたか？「または」とある質問は、両方ではなく、どちらか一方でも当てはまる日数で答えてください。",
     items: [
       ["phq", "物事に対してほとんど興味がわかない、または楽しめない"],
       ["phq", "気分が落ち込む、憂うつになる、または絶望的な気持ちになる"],
@@ -140,7 +140,7 @@ const TESTS = [
       ["phq", "本を読む、テレビや動画を見るなどのことに集中できない"],
       ["phq", "人が気づくほど動きや話し方が遅くなる。または逆に、そわそわして落ち着かず、いつもより動き回ってしまう"],
       ["phq", "死んだほうがましだ、あるいは自分を何らかの方法で傷つけようと思ったことがある"],
-      ["gad", "緊張する、不安になる、または神経が張りつめた感じがする"],
+      ["gad", "緊張する、不安になる、または気が張りつめて落ち着かない"],
       ["gad", "心配することを止められない、またはコントロールできない"],
       ["gad", "いろいろなことを心配しすぎる"],
       ["gad", "リラックスできない"],
@@ -188,7 +188,7 @@ const TESTS = [
       "恋人は今夜友達と遊ぶ予定だが、あなたはどうしても一緒に過ごしたくて、そう伝える",
       "生活費が足りなくて、親や家族にお金を援助してほしいと頼む",
       "上司や先生に、うまくいっていないところがあると打ち明けて、手助けしてほしいと頼む",
-      "ひどく怒らせて（傷つけて）しまった親しい友人に、話をしようと近づく",
+      "自分が相手をひどく怒らせてしまったあと、その親しい友人に話をしようと近づく",
       "職場や学校で知り合った人を、お茶やご飯に誘う",
       "仕事が見つからず、しばらく実家に住ませてほしいと親に頼む",
       "友達に「一緒に旅行に行かない？」と誘う",
@@ -210,7 +210,7 @@ const TESTS = [
       const html = `
         <div class="card">
           <div><span class="big">${m.toFixed(1)}</span> / 36 ・ <b>${lv}</b></div>${meter(m, 1, 36)}
-          <p class="muted">得点＝「不安の強さ」×「拒絶されそうだという予想」の平均。研究では一般的な平均がおよそ 9〜10 前後で、12〜13 を超えると高めと考えられています（目安）。</p>
+          <p class="muted">得点＝「不安の強さ」×「拒絶されそうだという予想」の平均。原版の研究では平均がおよそ8〜10前後と報告されることが多いです。このサイトの「高い／低い」はその概数を参考にした区切りで、場面を書き換えたこの版の標準値ではありません。</p>
           <h3>場面別</h3>
           <div>恋愛の場面：<b>${mean(love).toFixed(1)}</b> ／ それ以外（友人・家族・職場）：<b>${mean(other).toFixed(1)}</b></div>
           <h3>特に身構えやすい場面</h3>
@@ -236,7 +236,7 @@ const TESTS = [
       [-1, "自分には誇れるところがあまりない"],
       [-1, "自分は役に立たない人間だと感じることがある"],
       [1, "自分は少なくとも、他の人と同じくらいには価値のある人間だと思う"],
-      [-1, "もっと自分のことを大切に思えたらいいのに、と思う"],
+      [-1, "自分のことを、もっと尊敬できたらいいのに、と思う"],
       [-1, "結局のところ、自分は失敗した人間だと思ってしまいがちだ"],
       [1, "自分に対して前向きな気持ちを持っている"],
     ].map(([key, text]) => ({ key, text })),
@@ -265,8 +265,8 @@ const TESTS = [
     inst: "<b>つらいときや失敗したとき</b>、普段の自分がどのくらいの頻度でそうするかを選んでください。",
     items: [
       [-1, "oi", "大事なことで失敗すると、「自分はダメだ」という気持ちで頭がいっぱいになる"],
-      [1, "sk", "自分の性格の嫌なところにも、理解を示して大目に見ようとする"],
-      [1, "mi", "つらいことが起きたとき、状況を偏らずにバランスよく見ようとする"],
+      [1, "sk", "自分の性格で嫌いな部分に対して、理解しよう、少し待ってあげようとする"],
+      [1, "mi", "つらいことが起きたとき、悪い面だけを見ずに、状況を偏りなく見ようとする"],
       [-1, "is", "落ち込んでいるとき、他の人はみんな自分より幸せなんだろうと感じてしまう"],
       [1, "ch", "自分の失敗や欠点も、人間なら誰にでもあるものだと考えるようにしている"],
       [1, "sk", "本当につらい時期には、自分に優しく、いたわりの気持ちを向ける"],
@@ -309,7 +309,7 @@ const TESTS = [
       "人に悪い印象を持たれているとわかると、すごく気になってしまう",
       "自分の欠点に人が気づくのではないかと、よく不安になる",
       "自分が人にどんな印象を与えているかが気になる",
-      "人に認めてもらえないのではないかと怖い",
+      "人に受け入れてもらえない、良く思われないのではないかと怖い",
       "人にあら探しをされるのではないかと怖い",
       "人が自分のことをどう思っているかが、気になって仕方ない",
       "人と話しているとき、相手が自分のことをどう思っているか気になる",
@@ -470,6 +470,27 @@ const TESTS = [
   },
 ];
 
+const CRED = {
+  phqgad: { level: "高い", cls: "high", short: "PHQ-9とGAD-7の全項目に対応した非公式日本語。スクリーニングであり診断ではない。この文面で論文と同じ精度が出るかは未確認。",
+    long: "<p>PHQ-9（Kroenkeら）とGAD-7（Spitzerら）は、この2週間の落ち込みと不安をふるい分ける尺度として、医療でも使われています。項目はこの原版の9問・7問に対応しています。</p><p>診断そのものではありません。10点前後を相談の目安にする運用は広く共有されていますが、公式の日本語版とは文面が違います。論文で報告された感度や特異度が、この文面でも同じとは確認していません。</p>" },
+  rsq: { level: "注意", cls: "low", short: "拒絶感受性の研究蓄積はあるが、この版は元のRSQの場面を書き換えている。標準値としては扱えない。",
+    long: "<p>「拒絶されるのではと身構える度合い」という概念と、元のRSQ（Downey &amp; Feldman, 1996）には、対人行動を予測した研究の蓄積があります。</p><p>元の場面は米国の大学生向けです。このサイトは社会人にも読めるように場面の文を変えています。検証済みのRSQそのものではないので、点数を標準化された検査結果としては扱わないでください。平均点の話は原版の概数です。</p>" },
+  rses: { level: "高い", cls: "high", short: "ローゼンバーグ自尊感情尺度10問に対応した非公式日本語。15点という線は診断基準ではない。",
+    long: "<p>ローゼンバーグの自尊感情尺度（10問）は、自分の価値の感じ方を測る尺度として世界で最も使われ、1つのまとまりとして再現されやすいです。項目は原版の10問に対応しています。</p><p>「15点未満は低い」は、0〜3点で合計したときによく使われる区切りで、医学的な診断基準ではありません。この日本語は非公式訳です。</p>" },
+  scs: { level: "やや高い", cls: "mid", short: "SCS-SF12問の総合点は研究で使われる。3分割は参考。この日本語は非公式訳。",
+    long: "<p>セルフ・コンパッション短縮版 SCS-SF（Raesら, 2011、12問）は、総合点としては研究でよく使われます。低い／中程度／高いの区切りは、Neffが公開している目安です。</p><p>12問版で細かい下位尺度まで解釈するのは、信頼性が足りないという指摘があります。このサイトの3分割は参考にして、総合点を主に見てください。この日本語は非公式訳です。</p>" },
+  bfne: { level: "注意", cls: "low", short: "否定的評価への恐れという概念の研究はあるが、この12問は検証済みのBFNEそのものではない。",
+    long: "<p>人からの否定的な評価を恐れる度合いは、社交不安の研究で繰り返し測られています。元のBFNE（Leary, 1983）は12問で、うち4問は文の向きが逆です。</p><p>このサイトはその4問を、意味を逆にした別の文に書き換えています。検証済みのBFNEでも、逆転項目を除いた短縮版でもありません。点数は、恐れの傾向を自分で眺めるためのもので、標準化された結果ではありません。</p>" },
+  ach: { level: "注意", cls: "low", short: "完璧主義8問はSAPSに近い意訳。達成動機10問は原版AMS-Rと一致しない項目がある。区切りは便宜的。",
+    long: "<p>完璧主義の8問は、Short Almost Perfect Scale（Riceら, 2014）の「基準の高さ」4問と「理想と現実のギャップ」4問に対応する意訳です。この原版には研究での使用実績があります。</p><p>達成動機の10問はAMS-R（Lang &amp; Fries, 2006）を下敷りにしていますが、原版の文と一致しない項目があります。成功志向か失敗回避か、完璧主義かどうかの線は、このサイトが置いた便宜的な区切りです。診断名ではありません。</p>" },
+  bscs: { level: "高い", cls: "high", short: "Brief Self-Control Scale 13問に対応した非公式日本語。高低は中央との比較で、日本人平均ではない。",
+    long: "<p>Brief Self-Control Scale（Tangneyら, 2004、13問）は、自制の自己報告としてよく検証されています。誠実性と重なる部分が大きい一方、行動の予測に独自の関連が残るという報告もあります。項目は原版の13問に対応しています。</p><p>「高い／低い」は尺度の中央との比較です。この日本語は非公式訳なので、論文の信頼性係数をこの文面の数値としては扱わないでください。</p>" },
+  hsp: { level: "注意", cls: "low", short: "HSP尺度は刺激への敏感さとしてはある程度まとまるが、神経症傾向と重なり、診断名ではない。",
+    long: "<p>感覚処理感受性は、Aron &amp; Aron（1997）の27問で広まりました。刺激への敏感さとしては、ある程度ひとまとまりになります。項目はその27問に対応する非公式訳です。</p><p>医学的な診断名ではありません。神経症傾向（不安の感じやすさ）と重なる部分が大きく、「HSPだから別の気質」とまで言い切る根拠は弱いです。人口の2〜3割という割合も、研究ごとの区切りによります。項目の対応は取れていますが、構成概念としての裏付けは、このセットの中では弱いほうです。</p>" },
+};
+
+const credHtml = c => `<div class="card cred"><div class="cred-head"><span class="cred-lv ${c.cls}">裏付け: ${c.level}</span><span class="muted">この検査の科学的な位置づけ</span></div>${c.long}</div>`;
+
 const $ = id => document.getElementById(id);
 const show = id => ["menu", "test", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
 const load = t => JSON.parse(localStorage.getItem("deep-" + t.id) || "{}");
@@ -483,11 +504,12 @@ function renderMenu() {
   $("tlist").innerHTML = TESTS.map((t, i) => {
     const a = load(t), n = Object.keys(a).length;
     const st = isDone(t, a) ? `<span class="status done">完了</span>` : n ? `<span class="status part">途中 ${Math.round(n / needed(t) * 100)}%</span>` : `<span class="status">未回答</span>`;
-    return `<div class="card tcard"><div><div class="t">${t.title}${st}</div><div class="muted">${t.about}（${t.items.length}問）</div></div>
+    const c = CRED[t.id];
+    return `<div class="card tcard"><div><div class="t">${t.title}${st}</div><div class="muted">${t.about}（${t.items.length}${t.dual ? "場面" : "問"}）</div><div class="cred-head" style="margin-top:6px"><span class="cred-lv ${c.cls}">裏付け: ${c.level}</span></div></div>
       <div><button data-i="${i}">${isDone(t, a) ? "結果" : n ? "続き" : "開始"}</button></div></div>`;
   }).join("");
   $("tlist").querySelectorAll("button").forEach(b => b.onclick = () => openTest(TESTS[+b.dataset.i]));
-  const texts = TESTS.filter(t => isDone(t, load(t))).map(t => t.score(load(t)).text);
+  const texts = TESTS.filter(t => isDone(t, load(t))).map(t => t.score(load(t)).text + "\n   ※裏付け: " + CRED[t.id].level + "。" + CRED[t.id].short);
   $("alltext").value = texts.length ? "【深掘り検査 結果まとめ】\n\n" + texts.join("\n\n") : "（まだ完了した検査はありません）";
   show("menu");
   window.scrollTo(0, 0);
@@ -511,6 +533,24 @@ function optsHTML(name, scaleKey, val) {
   }).join("") + "</div>";
 }
 
+const HINTS = {
+  phqgad: {
+    2: "寝つけない、夜中に起きる、寝すぎる。どれか一つでも、その日数で答えてください。",
+    4: "食欲がないほうでも、食べ過ぎるほうでも、どちらかです。",
+    5: "自分をダメだと感じる、または家族をがっかりさせている。どちらかです。",
+    7: "動きや話し方が人目にわかるほど遅い、または落ち着かず動きすぎる。どちらかです。",
+  },
+  rsq: {
+    7: "怒らせたのはあなたです。相手があなたを怒らせた場面ではありません。",
+  },
+  rses: {
+    7: "自分を労わることではなく、自分への尊敬です。",
+  },
+  scs: {
+    1: "他人への甘さではなく、自分の嫌いな部分への接し方です。",
+  },
+};
+
 function pages() { return Math.ceil(cur.items.length / cur.perPage); }
 
 function renderPage() {
@@ -519,10 +559,12 @@ function renderPage() {
   $("tinst").innerHTML = t.inst;
   $("qbox").innerHTML = t.items.slice(start, start + t.perPage).map((it, k) => {
     const i = start + k;
-    if (t.dual) return `<div class="q" id="qq${i}"><div class="qt"><span class="num">${i + 1}.</span>${it.text}</div>
+    const hintText = (HINTS[t.id] || {})[i];
+    const hint = hintText ? `<div class="hint">${hintText}</div>` : "";
+    if (t.dual) return `<div class="q" id="qq${i}"><div class="qt"><span class="num">${i + 1}.</span>${it.text}</div>${hint}
       <div class="sub" id="s${i}a">① このお願い・行動をするとき、相手がどう反応するか<b>不安</b>ですか？</div>${optsHTML("q" + i + "a", "worry6", ans[i + "a"])}
       <div class="sub" id="s${i}b">② 相手は<b>快く受け入れてくれる</b>と思いますか？</div>${optsHTML("q" + i + "b", "expect6", ans[i + "b"])}</div>`;
-    return `<div class="q" id="qq${i}"><div class="qt"><span class="num">${i + 1}.</span>${it.text}</div>${optsHTML("q" + i, it.scale || t.scale, ans[i])}</div>`;
+    return `<div class="q" id="qq${i}"><div class="qt"><span class="num">${i + 1}.</span>${it.text}</div>${hint}${optsHTML("q" + i, it.scale || t.scale, ans[i])}</div>`;
   }).join("");
   $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
     const k = e.target.name.slice(1);
@@ -547,7 +589,7 @@ function updateProgress() {
 function renderResult() {
   const r = cur.score(ans);
   $("rtitle").textContent = cur.title + " の結果";
-  $("rbox").innerHTML = r.html;
+  $("rbox").innerHTML = r.html + credHtml(CRED[cur.id]);
   show("result");
   window.scrollTo(0, 0);
 }

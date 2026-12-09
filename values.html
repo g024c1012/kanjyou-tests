@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="site.css">
 <style>
   :root {
-    --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee;
+    --bg: #FBF0D8; --card: #FFF9F0; --text: #2c2926; --muted: #6f675e; --line: #eadcc6;
     --accent: #d97706;
     --open: #8e5bd8; --enh: #e05a5a; --cons: #3a86e0; --trans: #3bb37a; --hed: #f2a33a;
   }
@@ -158,13 +158,13 @@ const ITEMS = [
   ["PO", "自分が仕切って、人に指示を出す立場でいたい。人には自分の言うとおりに動いてほしい人。"],
   ["BE", "友達を裏切らないことが大事。仲の良い人のためなら力を尽くしたい人。"],
   ["UN", "人は自然を大切にすべきだと強く思っている。環境を守ることが大事な人。"],
-  ["TR", "宗教や信仰（神様・仏様やご先祖様を大切にする気持ちなど）が大事。その教えや習わしをしっかり守ろうとしている人。"],
+  ["TR", "宗教や信仰が大事な人。その教えが求めることを、ちゃんと守ろうとしている。", "お寺や神社にたまに行く習慣とは別です。信仰や、守るべき教えを持っているかどうかに近いかで答えてください。"],
   ["SE", "身の回りが整っていて清潔なことが大事。散らかっているのが本当に嫌な人。"],
   ["SD", "いろいろなことに興味を持つことが大事。好奇心旺盛で、どんなことでも理解しようとする人。"],
   ["UN", "世界中の人が仲良く暮らすべきだと思っている。国や民族などの違いを超えて、平和を広めることが大事な人。"],
   ["AC", "野心を持つことが大事。自分がどれだけできる人間かを見せたい人。"],
   ["TR", "物事は昔からのやり方でやるのが一番だと思う。教わってきたしきたりや習慣を守ることが大事な人。"],
-  ["HE", "人生の楽しみを味わうことが大事。自分へのご褒美が好きな人。"],
+  ["HE", "人生の楽しみを味わうことが大事な人。自分を少し贅沢に扱うのが好き。", "たまにご褒美を買うことではなく、楽しみや快楽を大事にしているかです。"],
   ["BE", "人が必要としていることに応えるのが大事。知っている人のことは支えてあげたい人。"],
   ["CO", "親や年上の人には、いつも敬意を払うべきだと思う。目上の人の言うことを素直に聞くのが大事だと考える人。"],
   ["UN", "知らない人も含めて、誰もが公平に扱われてほしい。社会的に弱い立場の人を守ることが大事な人。"],
@@ -179,7 +179,7 @@ const ITEMS = [
   ["TR", "謙虚で控えめでいることが大事。自分が目立たないようにしている人。"],
   ["PO", "いつも自分が決める側でいたい。リーダーでいるのが好きな人。"],
   ["UN", "自然に合わせて生きることが大事。人間が自然を作り変えるべきではないと思う人。"],
-].map(([value, text]) => ({ value, text }));
+].map(([value, text, hint]) => ({ value, text, hint: hint || "" }));
 
 const LABELS = ["全く似ていない", "似ていない", "あまり似ていない", "少し似ている", "似ている", "とても似ている"];
 const PER_PAGE = 10;
@@ -195,12 +195,13 @@ const answeredCount = () => Object.keys(answers).length;
 
 function renderPage() {
   const start = page * PER_PAGE;
-  $("qbox").innerHTML = ITEMS.slice(start, start + PER_PAGE).map((it, i) => {
+  $("qbox").innerHTML = `<p class="hint" style="margin:0 0 8px">この人物が、自分にどのくらい似ているかです。その生き方が正しいと思うか、ではありません。</p>` + ITEMS.slice(start, start + PER_PAGE).map((it, i) => {
     const idx = start + i;
     const opts = LABELS.map((lb, v) =>
       `<label><input type="radio" name="q${idx}" value="${v + 1}" ${answers[idx] === v + 1 ? "checked" : ""}><span class="v">${v + 1}</span>${lb}</label>`
     ).join("");
-    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div><div class="opts">${opts}</div></div>`;
+    const hint = it.hint ? `<div class="hint">${it.hint}</div>` : "";
+    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div>${hint}<div class="opts">${opts}</div></div>`;
   }).join("");
   $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
     const idx = +e.target.name.slice(1);
@@ -256,7 +257,7 @@ function renderResult() {
   const oppGroup = GROUPS[GROUPS[topGroup].opp];
   $("love").innerHTML = `
     <h3 style="margin-top:0">恋愛・パートナー選びへの活かし方</h3>
-    <p class="muted">研究では、性格が似ているかどうかよりも、<b>大切にしている価値観が近いかどうか</b>のほうが、長期的な関係の満足度と結びつきやすいことが示されています。</p>
+    <p class="muted">価値観が近いことと関係の満足には、関連があるという研究があります。ただしその効果は小さめです。性格が似ていることより、いつも大きいわけではありません。満足度とより結びつきやすいのは、本人の情緒の安定や協調性です。</p>
     ${top.map(k => `<div class="love"><b>${VALUES[k].name}（あなたの第${top.indexOf(k) + 1}位）：</b>${VALUES[k].love}</div>`).join("")}
     <h3>ぶつかりやすい相手</h3>
     <p>あなたは「<b>${GROUPS[topGroup].name}</b>」の方向性が最も強いため、その反対側にある「<b>${oppGroup.name}</b>」（${oppGroup.desc}）を強く重視する相手とは、根本的な価値観ですれ違いやすい傾向があります。惹かれ合うことはあっても、長く付き合う場合は「どこまで譲れるか」を早めに話し合っておくと安心です。</p>`;
@@ -265,7 +266,7 @@ function renderResult() {
   ranked.forEach((k, i) => lines.push(`   ${i + 1}. ${VALUES[k].name}: ${fmt(score[k])}`));
   lines.push("", "■ 4つの方向性");
   for (const g of ["open", "cons", "enh", "trans"]) lines.push(`   - ${GROUPS[g].name}: ${fmt(gscore[g])}`);
-  lines.push("", `（全回答の平均: ${mrat.toFixed(2)} / 6）`);
+  lines.push("", `（全回答の平均: ${mrat.toFixed(2)} / 6）`, "※裏付け: やや高い。PVQ-40に対応した非公式日本語。宗教の1問は、参拝の習慣と信仰を混同しないよう注釈を付けています。順位は自分の回答平均との差で、日本人平均との比較ではない。");
   $("rtext").value = lines.join("\n");
 
   show("result");

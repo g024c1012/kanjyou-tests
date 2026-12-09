@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>状態と資源の短い尺度</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  :root { --bg: #FBF0D8; --card: #FFF9F0; --text: #2c2926; --muted: #6f675e; --line: #eadcc6; --accent: #3d4db7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+  h3 { font-size: 1rem; margin: 14px 0 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 8px 18px; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .tcard { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .tcard .t { font-weight: bold; }
+  .status { font-size: .8rem; padding: 0 8px; border-radius: 10px; background: var(--line); margin-left: 6px; }
+  .status.done { background: #d9f2e3; color: #1e7d4a; }
+  .status.part { background: #fff1d6; color: #9a6400; }
+  .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: none; }
+  .q.unanswered .qt { color: #c03; }
+  .qt { margin-bottom: 8px; }
+  .qt .num { color: var(--muted); margin-right: 6px; font-size: .9rem; }
+  .opts { display: grid; gap: 4px; }
+  .opts label { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .68rem; color: var(--muted); padding: 6px 1px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; }
+  .opts input { display: none; }
+  .opts label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opts .v { font-size: 1rem; font-weight: bold; }
+  .nav { display: flex; justify-content: space-between; margin-top: 16px; gap: 8px; }
+  .meter { position: relative; height: 12px; background: var(--line); border-radius: 6px; margin: 4px 0 12px; }
+  .meter > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
+  .big { font-size: 1.3rem; font-weight: bold; color: var(--accent); }
+  textarea { width: 100%; height: 220px; font-family: monospace; font-size: .8rem; }
+  .hidden { display: none; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="menu">
+    <h1>状態と資源の短い尺度</h1>
+    <p class="muted">今のウェルビーイング、感情、自己効力感、回復力、人生の意味、人からの支え、感情の調整、楽観性を、研究で繰り返し使われてきた短い尺度で見ます。作者が研究目的の利用を認めているもの、または論文で公開されているものを選んでいます。有料配布の尺度（PANAS、知覚されたストレス尺度など）は載せていません。</p>
+    <p class="muted">どの日本語も公式翻訳ではありません。診断でも、日本人平均との比較でもありません。回答はこのブラウザ内にだけ保存されます。</p>
+    <div id="tlist"></div>
+    <h2>まとめ結果テキスト</h2>
+    <textarea id="alltext" readonly></textarea>
+    <div class="nav"><button id="copyall">まとめてコピー</button></div>
+  </section>
+
+  <section id="test" class="hidden">
+    <div class="progress">
+      <div><b id="ttitle"></b></div>
+      <div class="muted" id="ptext"></div>
+      <div class="bar"><div id="pbar"></div></div>
+    </div>
+    <div class="card muted" id="tinst"></div>
+    <div class="card" id="qbox"></div>
+    <div class="nav">
+      <button id="prev" class="ghost">← 前へ</button>
+      <button id="tomenu" class="ghost">メニューへ</button>
+      <button id="next">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1 id="rtitle"></h1>
+    <div id="rbox"></div>
+    <div class="nav">
+      <button id="rmenu">メニューへ戻る</button>
+      <button id="redo" class="ghost">回答を見直す</button>
+    </div>
+  </section>
+</div>
+<script>
+const SCALES = {
+  who6: { from: 0, labels: ["まったくない", "たまに", "半分より少ない", "半分より多い", "ほとんどいつも", "いつも"] },
+  agree7: { from: 1, labels: ["まったくそう思わない", "そう思わない", "あまりそう思わない", "どちらともいえない", "ややそう思う", "そう思う", "強くそう思う"] },
+  freq5: { from: 1, labels: ["ほとんど、または全くない", "まれにある", "ときどきある", "よくある", "ほとんどいつも、またはいつも"] },
+  gse4: { from: 1, labels: ["まったくそう思わない", "あまりそう思わない", "ある程度そう思う", "まったくそのとおりだ"] },
+  agree5: { from: 1, labels: ["まったくそう思わない", "そう思わない", "どちらともいえない", "そう思う", "とてもそう思う"] },
+  lot5: { from: 0, labels: ["まったくそう思わない", "あまりそう思わない", "どちらともいえない", "ややそう思う", "とてもそう思う"] },
+};
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const sum = a => a.reduce((x, y) => x + y, 0);
+const meter = (v, min, max) => `<div class="meter"><div style="width:${Math.max(0, Math.min(100, (v - min) / (max - min) * 100)).toFixed(1)}%"></div></div>`;
+function itemScores(test, ans, filter) {
+  return test.items.map((it, i) => ({ it, i })).filter(({ it }) => !filter || filter(it)).map(({ it, i }) => {
+    const sc = SCALES[it.scale || test.scale];
+    const max = sc.from + sc.labels.length - 1;
+    const key = it.key || 1;
+    return key === -1 ? max + sc.from - ans[i] : ans[i];
+  });
+}
+const credHtml = c => `<div class="card cred"><div class="cred-head"><span class="cred-lv ${c.cls}">裏付け: ${c.level}</span><span class="muted">この検査の科学的な位置づけ</span></div>${c.long}</div>`;
+
+const TESTS = [
+  {
+    id: "who5", title: "ウェルビーイング（WHO-5）", scale: "who6", perPage: 5,
+    about: "この2週間、精神的にどれくらい調子がよかったか。",
+    inst: "<b>この2週間</b>を振り返って、次のことがどのくらいあったかを選んでください。",
+    cred: { level: "高い", cls: "high", short: "WHO-5の5問に対応した非公式訳。13点未満は原版のスクリーニング目安であり、診断ではない。この訳の精度は未確認。",
+      long: "<p>WHO-5は、この2週間の精神的な調子を5問で見る尺度として、多くの国の医療や調査で使われています。項目は原版の5問に対応しています。</p><p>WHOは公式の翻訳をそのまま使うよう勧めています。ここは非公式訳なので、医療の判定には使えません。素点13未満は原版の「ウェルビーイングが低い」というふるい分けの目安です。診断ではありませんし、この文面で論文と同じ精度が出るかは確認していません。</p>" },
+    items: [
+      "明るく、機嫌よく過ごした",
+      "落ち着いて、リラックスしていた",
+      "活動的で、活力があった",
+      "朝、すっきりと休まった感じで目覚めた",
+      "毎日の生活が、興味のあることで満ちていた",
+    ].map(text => ({ text })),
+    score(ans) {
+      const s = sum(itemScores(this, ans));
+      const note = s < 13
+        ? "原版では、素点13未満を「ウェルビーイングが低い」スクリーニングの目安にしています。診断ではありません。この訳で同じ精度かは未確認です。"
+        : "原版のスクリーニング目安（素点13未満）にはかかっていません。この点数だけで、調子が良いと断定はできません。";
+      const html = `<div class="card"><div><span class="big">${s}</span> / 25（百分率にすると ${s * 4}）</div>${meter(s, 0, 25)}<p>${note}</p></div>`;
+      return { html, text: `【WHO-5】\n   - 素点: ${s}/25（×4 = ${s * 4}）` };
+    },
+  },
+  {
+    id: "swls", title: "人生満足度（SWLS）", scale: "agree7", perPage: 5,
+    about: "自分の人生を、全体としてどのくらい良いと感じているか。",
+    inst: "今の考えに、どのくらい近いかを選んでください。",
+    cred: { level: "高い", cls: "high", short: "DienerらのSWLS 5問に対応した非公式訳。区切りは原著者の目安で、診断基準ではない。",
+      long: "<p>人生満足度尺度 SWLS（Diener, Emmons, Larsen, &amp; Griffin, 1985）は、人生全体への満足を5問で測る尺度として、最もよく使われるものの一つです。項目は原版の5問に対応しています。</p><p>結果に出す区切りは、原著者が公表している目安です。病気の診断基準ではありません。この日本語は非公式訳なので、その区切りがこの文面でも同じ意味になるかは確認していません。</p>" },
+    items: [
+      "ほとんどの面で、自分の人生は理想に近い",
+      "自分の生活の条件は、とても良い",
+      "自分の人生に、満足している",
+      "これまでに、自分が望んだ大切なものは手に入っている",
+      "人生をやり直せるとしても、ほとんど何も変えないだろう",
+    ].map(text => ({ text })),
+    score(ans) {
+      const s = sum(itemScores(this, ans));
+      const band = s >= 31 ? "非常に満足" : s >= 26 ? "満足" : s >= 21 ? "やや満足" : s === 20 ? "中立" : s >= 15 ? "やや不満" : s >= 10 ? "不満" : "非常に不満";
+      const html = `<div class="card"><div><span class="big">${s}</span> / 35 ・ <b>${band}</b></div>${meter(s, 5, 35)}<p class="muted">この言葉は、原著者（Diener）が5〜35点に対して示した区切りです。診断基準ではなく、この非公式訳で同じ精度かも未確認です。</p></div>`;
+      return { html, text: `【人生満足度 SWLS】\n   - ${s}/35（${band}：原著者の区切り）` };
+    },
+  },
+  {
+    id: "spane", title: "ポジティブ・ネガティブ感情（SPANE）", scale: "freq5", perPage: 6,
+    about: "過去4週間に、良い感情と嫌な感情をどのくらい感じたか。",
+    inst: "<b>過去4週間</b>に、次の気持ちをどのくらいの頻度で感じたかを選んでください。",
+    cred: { level: "やや高い", cls: "mid", short: "DienerらのSPANE 12問に対応した非公式訳。歴史はSWLSより短い。公式な高低の診断基準はない。",
+      long: "<p>SPANE（Dienerら, 2010）は、過去4週間のポジティブな感情とネガティブな感情を別々に測ります。良い感情が多い人は嫌な感情がゼロ、とは限りません。項目は原版の12語に対応しています。</p><p>1980年代から使われているPANASより歴史は短いです。PANASは項目の再配布に許可が要るため、作者が無償利用を認めているこちらを使っています。公式な「何点以上が高い」という診断基準はありません。この日本語は非公式訳です。</p>" },
+    items: [
+      ["p", "ポジティブな（前向きな）気持ち"],
+      ["n", "ネガティブな（後ろ向きな）気持ち"],
+      ["p", "良い気持ち"],
+      ["n", "嫌な気持ち"],
+      ["p", "快い気持ち"],
+      ["n", "不快な気持ち"],
+      ["p", "幸福な気持ち"],
+      ["n", "悲しい気持ち"],
+      ["n", "恐れ"],
+      ["p", "喜び"],
+      ["n", "怒り"],
+      ["p", "満ち足りた気持ち"],
+    ].map(([sub, text]) => ({ sub, text })),
+    score(ans) {
+      const p = sum(itemScores(this, ans, it => it.sub === "p"));
+      const n = sum(itemScores(this, ans, it => it.sub === "n"));
+      const b = p - n;
+      const side = b > 0 ? "ポジティブな感情の点数のほうが大きい" : b < 0 ? "ネガティブな感情の点数のほうが大きい" : "二つは同じ点数";
+      const html = `<div class="card">
+        <div>ポジティブな感情：<b>${p}</b> / 30</div>${meter(p, 6, 30)}
+        <div>ネガティブな感情：<b>${n}</b> / 30</div>${meter(n, 6, 30)}
+        <div>差（ポジティブ − ネガティブ）：<b>${b}</b>（範囲 −24〜24）</div>
+        <p>${side}、という読み方です。人口と比べて多いかどうかは、このサイトでは出していません。</p>
+      </div>`;
+      return { html, text: `【感情 SPANE】\n   - ポジティブ: ${p}/30 ／ ネガティブ: ${n}/30 ／ 差: ${b}` };
+    },
+  },
+  {
+    id: "gse", title: "一般性セルフ・エフィカシー（GSE）", scale: "gse4", perPage: 5,
+    about: "難しいことや予想外のことに、自分で対処できるという感覚。",
+    inst: "普段の自分について、どのくらいそう思うかを選んでください。",
+    cred: { level: "高い", cls: "high", short: "SchwarzerとJerusalemのGSE 10問に対応した非公式訳。診断用のカットオフはない。",
+      long: "<p>一般性セルフ・エフィカシー尺度（Schwarzer &amp; Jerusalem）は、「難しい状況でも自分は対処できる」という感覚を10問で測ります。多くの国で同じ構造が確認されていて、作者は無償での使用を認めています。項目は原版の10問に対応しています。</p><p>病気の診断用のカットオフはありません。国をまたいだ調査では合計が20点台後半に来ることが多い、という報告はありますが、それをこのサイトの基準値にはしていません。この日本語は非公式訳です。</p>" },
+    items: [
+      "一生懸命やれば、難しい問題でもいつも解決できる",
+      "誰かに反対されても、自分の目的を進める方法を見つけられる",
+      "目標を持ち続けて、それをやりとげるのは簡単だ",
+      "予想外のことが起きても、うまく対処できる自信がある",
+      "自分の工夫や機転のおかげで、思いがけない事態にも対処できる",
+      "必要な努力をすれば、たいていの問題は解決できる",
+      "自分の対処できる力を頼りにできるので、困難に直面しても落ち着いていられる",
+      "問題に直面したとき、たいてい解決策をいくつか思いつく",
+      "困ったときも、たいてい何か解決策を考えられる",
+      "何が起きても、たいてい自分で対処できる",
+    ].map(text => ({ text })),
+    score(ans) {
+      const s = sum(itemScores(this, ans));
+      const html = `<div class="card"><div><span class="big">${s}</span> / 40</div>${meter(s, 10, 40)}<p>高いほど、「やれば対処できる」という感覚が強い、という方向の点数です。人口と比べた高さは出していません。診断のカットオフもありません。</p></div>`;
+      return { html, text: `【セルフ・エフィカシー GSE】\n   - ${s}/40` };
+    },
+  },
+  {
+    id: "brs", title: "回復力（BRS）", scale: "agree5", perPage: 6,
+    about: "ストレスや挫折のあと、どれくらい早く元に戻るか。",
+    inst: "普段の自分に、どのくらい当てはまるかを選んでください。",
+    cred: { level: "やや高い", cls: "mid", short: "SmithらのBRS 6問に対応した非公式訳。区切りは米国サンプルのもの。回復の速さだけを見て、レジリエンス全体ではない。",
+      long: "<p>Brief Resilience Scale（Smithら, 2008）は、「つらいことのあと、どれくらい早く戻れるか」を6問で測ります。項目は原版の6問に対応し、うち3問は文の向きが逆です。</p><p>レジリエンスという言葉で語られるもの全体（成長、意味、支援など）を測ってはいません。結果の「低い／ふつう／高い」は、原論文が米国のサンプルで提案した区切りです。日本の基準ではありません。この日本語は非公式訳です。</p>" },
+    items: [
+      [1, "つらい時期のあと、わりと早く立ち直る"],
+      [-1, "ストレスのかかる出来事を、乗りこえるのが難しい"],
+      [1, "ストレスのかかる出来事から、回復するのに時間はあまりかからない"],
+      [-1, "悪いことが起きたあと、気持ちを元に戻すのが難しい"],
+      [1, "困難な時期も、たいてい大きな支障なく通り抜ける"],
+      [-1, "挫折から立ち直るのに、時間がかかりがちだ"],
+    ].map(([key, text]) => ({ key, text })),
+    score(ans) {
+      const m = mean(itemScores(this, ans));
+      const band = m >= 4.31 ? "高い" : m >= 3 ? "ふつうの範囲" : "低い";
+      const html = `<div class="card"><div><span class="big">${m.toFixed(2)}</span> / 5 ・ <b>${band}</b></div>${meter(m, 1, 5)}<p class="muted">この言葉は、原論文が米国のサンプルで提案した区切り（3.00未満が低い、4.31以上が高い）です。日本の平均との比較ではありません。</p></div>`;
+      return { html, text: `【回復力 BRS】\n   - ${m.toFixed(2)}/5（${band}：原論文の米国サンプルの区切り）` };
+    },
+  },
+  {
+    id: "mlq", title: "人生の意味（MLQ）", scale: "agree7", perPage: 5,
+    about: "人生に意味を感じているか、意味を探しているか。二つは別のものです。",
+    inst: "普段の自分に、どのくらい当てはまるかを選んでください。",
+    cred: { level: "高い", cls: "high", short: "StegerらのMLQ 10問に対応した非公式訳。意味の実感と探求は別得点。診断用のカットオフはない。",
+      long: "<p>Meaning in Life Questionnaire（Stegerら, 2006）は、「意味を感じているか」と「意味を探しているか」を5問ずつで分けます。この2因子は複数の研究で再現されています。項目は原版の10問に対応し、実感の1問だけ向きが逆です。</p><p>探求が高いこと自体は悪い状態ではありません。公式な診断のカットオフはありません。この日本語は非公式訳です。</p>" },
+    items: [
+      ["p", 1, "自分の人生の意味が、自分には分かっている"],
+      ["s", 1, "人生を意味あるものと感じさせてくれる何かを、探している"],
+      ["s", 1, "自分の人生の目的を、いつも見つけようとしている"],
+      ["p", 1, "自分の人生には、はっきりした目的がある"],
+      ["p", 1, "何が自分の人生を意味あるものにしているか、よく分かっている"],
+      ["p", 1, "はっきりした人生の目的を、すでに見つけている"],
+      ["s", 1, "自分の人生を意義あるものにしてくれる何かを、いつも探している"],
+      ["s", 1, "自分の人生の目的や使命を、探している"],
+      ["p", -1, "自分の人生には、はっきりした目的がない"],
+      ["s", 1, "自分の人生の意味を、探している"],
+    ].map(([sub, key, text]) => ({ sub, key, text })),
+    score(ans) {
+      const p = sum(itemScores(this, ans, it => it.sub === "p"));
+      const s = sum(itemScores(this, ans, it => it.sub === "s"));
+      const html = `<div class="card">
+        <div>意味の実感：<b>${p}</b> / 35</div>${meter(p, 5, 35)}
+        <p class="muted">高いほど、自分の人生に意味や目的を感じている、という方向です。</p>
+        <div>意味の探求：<b>${s}</b> / 35</div>${meter(s, 5, 35)}
+        <p class="muted">高いほど、意味や目的を探している最中です。探していること自体は、欠乏とも充実とも決めつけられません。実感が低く探求が高いときは、「探しているが、まだ掴めていない」と読まれることが多い、という程度の解釈です。診断のカットオフはありません。</p>
+      </div>`;
+      return { html, text: `【人生の意味 MLQ】\n   - 実感: ${p}/35 ／ 探求: ${s}/35` };
+    },
+  },
+  {
+    id: "mspss", title: "感じている支え（MSPSS）", scale: "agree7", perPage: 6,
+    about: "家族、友人、特別な一人から、支えられていると感じているか。",
+    inst: "特別な一人は、恋人でも、家族の一人でも、親友でも、あなたが「この人」と思う相手で答えてください。",
+    cred: { level: "高い", cls: "high", short: "ZimetらのMSPSS 12問に対応した非公式訳。実際の支援の量ではなく、支えられているという感じを測る。",
+      long: "<p>Multidimensional Scale of Perceived Social Support（Zimetら, 1988）は、家族・友人・特別な一人からの支えを、4問ずつで見ます。複数の研究でこの3分割が再現されています。項目は原版の12問に対応しています。</p><p>測っているのは、実際に受けた援助の回数ではなく、「支えられている」という感じです。一部の論文では平均5.1以上を高い支えとする区切りが使われますが、診断基準ではありません。この日本語は非公式訳です。</p>" },
+    items: [
+      ["so", "必要なときにそばにいてくれる、特別な人がいる"],
+      ["so", "喜びも悲しみも分かち合える、特別な人がいる"],
+      ["fam", "家族は、本当に助けようとしてくれる"],
+      ["fam", "家族から、必要な心の支えや助けをもらえている"],
+      ["so", "本当に心のよりどころになる、特別な人がいる"],
+      ["fri", "友人は、本当に助けようとしてくれる"],
+      ["fri", "うまくいかないとき、友人を当てにできる"],
+      ["fam", "自分の問題を、家族に話せる"],
+      ["fri", "喜びも悲しみも分かち合える友人がいる"],
+      ["so", "自分の気持ちを気にかけてくれる、特別な人がいる"],
+      ["fam", "家族は、決断を手伝う用意がある"],
+      ["fri", "自分の問題を、友人に話せる"],
+    ].map(([sub, text]) => ({ sub, text })),
+    score(ans) {
+      const g = sub => mean(itemScores(this, ans, it => it.sub === sub));
+      const all = mean(itemScores(this, ans));
+      const row = (name, v) => `<div>${name}：<b>${v.toFixed(2)}</b> / 7</div>${meter(v, 1, 7)}`;
+      const html = `<div class="card">${row("全体", all)}${row("特別な一人", g("so"))}${row("家族", g("fam"))}${row("友人", g("fri"))}<p class="muted">高いほど、その相手から支えられていると感じている、という方向です。人口との比較や診断のカットオフは出していません。</p></div>`;
+      return { html, text: `【感じている支え MSPSS】\n   - 全体: ${all.toFixed(2)}/7 ／ 特別な一人: ${g("so").toFixed(2)} ／ 家族: ${g("fam").toFixed(2)} ／ 友人: ${g("fri").toFixed(2)}` };
+    },
+  },
+  {
+    id: "erq", title: "感情の調整（ERQ）", scale: "agree7", perPage: 5,
+    about: "嫌な感情や良い感情を、考え方を変えて扱うか、表に出さないことで扱うか。",
+    inst: "普段、自分の感情をどう扱っているかに、どのくらい近いかを選んでください。",
+    cred: { level: "高い", cls: "high", short: "GrossとJohnのERQ 10問に対応した非公式訳。抑制が高い＝悪、とは特に日本では言い切れない。",
+      long: "<p>Emotion Regulation Questionnaire（Gross &amp; John, 2003）は、感情を「考え方を変えて調整する（再評価）」と「表に出さない（抑制）」の2通りで見ます。この2因子は繰り返し確認されています。項目は原版の10問に対応しています。作者は研究目的の利用を認めています。</p><p>再評価は、気分の改善と関連しやすい結果が多くの研究で出ています。抑制は、欧米では対人関係の満足と負の関連が報告されますが、日本を含む東アジアではその関連が弱い、という研究があります。抑制が高いことを、そのまま悪とは判定しません。診断のカットオフもありません。この日本語は非公式訳です。</p>" },
+    items: [
+      ["r", "もっとポジティブな感情（喜びや楽しさなど）を感じたいとき、考えている内容を変える"],
+      ["s", "自分の感情は、人に見せないようにしている"],
+      ["r", "ネガティブな感情（悲しみや怒りなど）を減らしたいとき、考えている内容を変える"],
+      ["s", "ポジティブな感情を感じているとき、それを表に出さないよう気をつける"],
+      ["r", "ストレスのかかる状況では、落ち着いていられるような考え方に自分を持っていく"],
+      ["s", "感情を表に出さないことで、感情をコントロールしている"],
+      ["r", "もっとポジティブな感情を感じたいとき、その状況のとらえ方を変える"],
+      ["r", "置かれた状況のとらえ方を変えることで、感情をコントロールしている"],
+      ["s", "ネガティブな感情を感じているとき、それを表に出さないようにする"],
+      ["r", "ネガティブな感情を減らしたいとき、その状況のとらえ方を変える"],
+    ].map(([sub, text]) => ({ sub, text })),
+    score(ans) {
+      const r = mean(itemScores(this, ans, it => it.sub === "r"));
+      const s = mean(itemScores(this, ans, it => it.sub === "s"));
+      const html = `<div class="card">
+        <div>再評価（考え方を変える）：<b>${r.toFixed(2)}</b> / 7</div>${meter(r, 1, 7)}
+        <div>抑制（表に出さない）：<b>${s.toFixed(2)}</b> / 7</div>${meter(s, 1, 7)}
+        <p>再評価は、気分の改善と関連しやすいやり方として研究されています。抑制は、欧米では人間関係の満足と負の関連が報告されますが、日本ではその関連が弱いという結果もあります。抑制が高いことを、このサイトでは悪とは呼びません。診断のカットオフはありません。</p>
+      </div>`;
+      return { html, text: `【感情の調整 ERQ】\n   - 再評価: ${r.toFixed(2)}/7 ／ 抑制: ${s.toFixed(2)}/7` };
+    },
+  },
+  {
+    id: "lotr", title: "楽観性（LOT-R）", scale: "lot5", perPage: 5,
+    about: "これから先、良いことが起こるとどのくらい期待しているか。",
+    inst: "すべての文に答えてください。原版の仕様で、採点に使わない文が4つ混ざっています。",
+    cred: { level: "やや高い", cls: "mid", short: "ScheierらのLOT-R。採点は6問。楽観性は情緒の安定や外向性とかなり重なる。",
+      long: "<p>Life Orientation Test-Revised（Scheier, Carver, &amp; Bridges, 1994）は、将来への良い期待を測ります。10問中4問は採点しない埋め草で、これは原版の仕様です。採点する6問のうち3問は文の向きが逆です。</p><p>楽観性は、ビッグファイブの情緒の安定や外向性とかなり重なります。まったく同じものではありませんが、それを差し引いたあとの独自の予測力は小さい、という研究もあります。公式な診断のカットオフはありません。この日本語は非公式訳です。</p>" },
+    items: [
+      ["o", 1, "先が見えないときでも、たいてい良いほうを期待する"],
+      ["f", 1, "リラックスするのは簡単だ"],
+      ["o", -1, "自分の場合、悪いほうに転ぶ可能性があれば、結局そうなると思う"],
+      ["o", 1, "自分の将来については、いつも楽観している"],
+      ["f", 1, "友人と過ごすのは楽しい"],
+      ["f", 1, "忙しくしていることは、自分にとって大事だ"],
+      ["o", -1, "物事が自分の思いどおりに進むとは、ほとんど期待しない"],
+      ["f", 1, "ちょっとしたことでは動じない"],
+      ["o", -1, "良いことが自分に起きるとは、あまり当てにしない"],
+      ["o", 1, "全体として、悪いことより良いことのほうが起きると期待している"],
+    ].map(([sub, key, text]) => ({ sub, key, text })),
+    score(ans) {
+      const s = sum(itemScores(this, ans, it => it.sub === "o"));
+      const html = `<div class="card"><div><span class="big">${s}</span> / 24</div>${meter(s, 0, 24)}<p>高いほど、将来に良いことを期待している、という方向です。10問のうち4問は原版どおり採点していません。診断のカットオフはなく、情緒の安定や外向性と重なる部分が大きい尺度です。</p></div>`;
+      return { html, text: `【楽観性 LOT-R】\n   - 採点6問の合計: ${s}/24（埋め草4問は不使用）` };
+    },
+  },
+];
+
+const $ = id => document.getElementById(id);
+const show = id => ["menu", "test", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const load = t => JSON.parse(localStorage.getItem("state-" + t.id) || "{}");
+const store = (t, a) => localStorage.setItem("state-" + t.id, JSON.stringify(a));
+const needed = t => t.items.length;
+const isDone = (t, a) => Object.keys(a).length >= needed(t);
+let cur = null, ans = {}, page = 0;
+
+function renderMenu() {
+  $("tlist").innerHTML = TESTS.map((t, i) => {
+    const a = load(t), n = Object.keys(a).length;
+    const st = isDone(t, a) ? `<span class="status done">完了</span>` : n ? `<span class="status part">途中 ${Math.round(n / needed(t) * 100)}%</span>` : `<span class="status">未回答</span>`;
+    const c = t.cred;
+    return `<div class="card tcard"><div><div class="t">${t.title}${st}</div><div class="muted">${t.about}（${t.items.length}問）</div><div class="cred-head" style="margin-top:6px"><span class="cred-lv ${c.cls}">裏付け: ${c.level}</span></div></div>
+      <div><button data-i="${i}">${isDone(t, a) ? "結果" : n ? "続き" : "開始"}</button></div></div>`;
+  }).join("");
+  $("tlist").querySelectorAll("button").forEach(b => b.onclick = () => openTest(TESTS[+b.dataset.i]));
+  const texts = TESTS.filter(t => isDone(t, load(t))).map(t => t.score(load(t)).text + "\n   ※裏付け: " + t.cred.level + "。" + t.cred.short);
+  $("alltext").value = texts.length ? "【状態・資源 結果まとめ】\n\n" + texts.join("\n\n") : "（まだ完了した検査はありません）";
+  show("menu");
+  window.scrollTo(0, 0);
+}
+function openTest(t) {
+  cur = t; ans = load(t);
+  if (isDone(t, ans)) return renderResult();
+  const first = t.items.findIndex((_, i) => ans[i] === undefined);
+  page = Math.floor((first < 0 ? 0 : first) / t.perPage);
+  show("test");
+  renderPage();
+}
+function pages() { return Math.ceil(cur.items.length / cur.perPage); }
+function renderPage() {
+  const t = cur, start = page * t.perPage;
+  $("ttitle").textContent = t.title;
+  $("tinst").innerHTML = t.inst;
+  $("qbox").innerHTML = t.items.slice(start, start + t.perPage).map((it, k) => {
+    const i = start + k;
+    const sc = SCALES[it.scale || t.scale];
+    const opts = sc.labels.map((lb, j) => {
+      const v = sc.from + j;
+      return `<label><input type="radio" name="q${i}" value="${v}" ${ans[i] === v ? "checked" : ""}><span class="v">${v}</span>${lb}</label>`;
+    }).join("");
+    return `<div class="q" id="qq${i}"><div class="qt"><span class="num">${i + 1}.</span>${it.text}</div><div class="opts" style="grid-template-columns:repeat(${sc.labels.length},1fr)">${opts}</div></div>`;
+  }).join("");
+  $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
+    const i = +e.target.name.slice(1);
+    ans[i] = +e.target.value;
+    store(cur, ans);
+    $("qq" + i).classList.remove("unanswered");
+    updateProgress();
+  }));
+  $("prev").disabled = page === 0;
+  $("next").textContent = page === pages() - 1 ? "結果を見る" : "次へ →";
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+function updateProgress() {
+  const n = Object.keys(ans).length;
+  $("ptext").textContent = `${n} / ${needed(cur)} 問回答済み（ページ ${page + 1} / ${pages()}）`;
+  $("pbar").style.width = (n / needed(cur) * 100) + "%";
+}
+function renderResult() {
+  const r = cur.score(ans);
+  $("rtitle").textContent = cur.title + " の結果";
+  $("rbox").innerHTML = r.html + credHtml(cur.cred);
+  show("result");
+  window.scrollTo(0, 0);
+}
+$("prev").onclick = () => { if (page > 0) { page--; renderPage(); } };
+$("tomenu").onclick = renderMenu;
+$("rmenu").onclick = renderMenu;
+$("redo").onclick = () => { page = 0; show("test"); renderPage(); };
+$("next").onclick = () => {
+  const start = page * cur.perPage;
+  const missing = [];
+  for (let i = start; i < Math.min(start + cur.perPage, cur.items.length); i++) if (ans[i] === undefined) missing.push(i);
+  if (missing.length) {
+    missing.forEach(i => $("qq" + i).classList.add("unanswered"));
+    $("qq" + missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (page < pages() - 1) { page++; renderPage(); }
+  else renderResult();
+};
+$("copyall").onclick = () => {
+  navigator.clipboard.writeText($("alltext").value).then(() => { $("copyall").textContent = "コピーしました"; setTimeout(() => $("copyall").textContent = "まとめてコピー", 1500); });
+};
+renderMenu();
+</script>
+<script src="site.js"></script>
+</body>
+</html>

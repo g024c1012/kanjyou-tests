@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="site.css">
 <style>
   :root {
-    --bg: #f6f7fb; --card: #fff; --text: #222; --muted: #666; --line: #e3e5ee;
+    --bg: #FBF0D8; --card: #FFF9F0; --text: #2c2926; --muted: #6f675e; --line: #eadcc6;
     --accent: #e0567a; --anx: #e05a5a; --avo: #3a86e0;
   }
   * { box-sizing: border-box; }
@@ -29,6 +29,7 @@
   .q.unanswered .qt { color: #c03; }
   .qt { margin-bottom: 8px; }
   .qt .num { color: var(--muted); margin-right: 6px; font-size: .9rem; }
+  .hint { font-size: .82rem; color: var(--muted); margin: 2px 0 8px 1.5em; }
   .opts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .opts label { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .65rem; color: var(--muted); padding: 6px 1px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; }
   .opts input { display: none; }
@@ -58,6 +59,7 @@
       <ul>
         <li>特定の相手との関係ではなく、<b>恋愛全般で普段どう感じるか</b>を答えてください。</li>
         <li>今恋人がいない人は、過去の恋愛や、恋人がいたら自分はどう感じるかを想像して答えてください。</li>
+        <li>「自分」はあなた、「恋人」「相手」はパートナーです。誰の気持ちの話かは、文に書いてある人で読んでください。</li>
         <li>回答はこのブラウザ内に自動保存されます（外部送信はしません）。</li>
       </ul>
       <button id="start">はじめる</button>
@@ -109,17 +111,17 @@ const ANX = [
   [1, "恋人に嫌われてしまう・好きでいてもらえなくなるのが怖い"],
   [1, "恋人がいつか離れていってしまうのでは、とよく不安になる"],
   [1, "恋人は本当は自分のことを好きじゃないのでは、とよく不安になる"],
-  [1, "自分が好きな気持ちほどには、相手は自分のことを好きでいてくれないのでは、と不安になる"],
+  [1, "相手を好きでいる自分の気持ちほどには、相手は自分を好きでいてくれないのでは、と不安になる", "比べているのは自己評価ではなく、相手への好きの強さです。"],
   [1, "「相手も自分と同じくらい好きでいてくれたらいいのに」とよく思う"],
   [1, "恋愛のことで、よく悩んだり考え込んだりする"],
   [1, "恋人と離れているとき、他の人に気持ちが向いているのでは、と不安になる"],
-  [1, "好きな気持ちを伝えても、相手は同じ気持ちじゃないかも、と怖くなる"],
+  [1, "相手への好きな気持ちを伝えても、相手は同じくらい好きではないかも、と怖くなる", "伝えるのは、自分から相手への気持ちです。"],
   [-1, "恋人に振られるのでは、と心配することはほとんどない"],
   [1, "恋人と付き合っていると、だんだん自分に自信がなくなってくる"],
   [-1, "「捨てられたらどうしよう」と心配することはあまりない"],
   [1, "自分はもっと近づきたいのに、相手はそこまで近づいてきてくれないと感じる"],
   [1, "恋人の気持ちが、思い当たる理由もないのに冷めてしまうことがある"],
-  [1, "「もっと一緒にいたい」という自分の気持ちが強すぎて、相手に引かれてしまうことがある"],
+  [1, "「もっと一緒にいたい」という自分の求めが強すぎて、相手が怖がって離れてしまうことがある", "自分が相手に惹かれる、という意味ではありません。離れていくのは相手です。"],
   [1, "本当の自分を知られたら、恋人に嫌われるのではと怖い"],
   [1, "恋人が自分の求めるほど愛情を示してくれなかったり、支えてくれなかったりすると腹が立つ"],
   [1, "自分は他の人に比べて劣っているのでは、と不安になる"],
@@ -132,7 +134,7 @@ const AVO = [
   [-1, "恋人とベッタリ仲良くするのは、全然平気だ"],
   [1, "恋人に心を開いて、自分をさらけ出すのは落ち着かない"],
   [1, "恋人とは、あまり深い仲になりすぎないほうがいいと思う"],
-  [1, "恋人が「もっと近くにいたい」という感じで来ると、居心地が悪くなる"],
+  [1, "恋人が「もっと近くにいたい」という感じで近づいてくると、自分は居心地が悪くなる", "近づいてくるのは相手です。そのときの自分の居心地を答えてください。"],
   [-1, "恋人と打ち解けるのは、わりと簡単だ"],
   [-1, "恋人と距離を縮めるのは、自分にとって難しくない"],
   [-1, "悩みや困りごとは、たいてい恋人に相談する"],
@@ -148,8 +150,8 @@ const AVO = [
 
 const ITEMS = [];
 for (let i = 0; i < 18; i++) {
-  ITEMS.push({ scale: "anx", key: ANX[i][0], text: ANX[i][1] });
-  ITEMS.push({ scale: "avo", key: AVO[i][0], text: AVO[i][1] });
+  ITEMS.push({ scale: "anx", key: ANX[i][0], text: ANX[i][1], hint: ANX[i][2] || "" });
+  ITEMS.push({ scale: "avo", key: AVO[i][0], text: AVO[i][1], hint: AVO[i][2] || "" });
 }
 
 const TYPES = {
@@ -202,7 +204,8 @@ function renderPage() {
     const opts = LABELS.map((lb, v) =>
       `<label><input type="radio" name="q${idx}" value="${v + 1}" ${answers[idx] === v + 1 ? "checked" : ""}><span class="v">${v + 1}</span>${lb}</label>`
     ).join("");
-    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div><div class="opts">${opts}</div></div>`;
+    const hint = it.hint ? `<div class="hint">${it.hint}</div>` : "";
+    return `<div class="q" id="qq${idx}"><div class="qt"><span class="num">${idx + 1}.</span>${it.text}</div>${hint}<div class="opts">${opts}</div></div>`;
   }).join("");
   $("qbox").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
     const idx = +e.target.name.slice(1);
@@ -270,6 +273,8 @@ function renderResult() {
     `■ 判定: ${T.name}`,
     `■ 見捨てられ不安: ${anx.toFixed(2)}（${level(anx)}）`,
     `■ 親密さの回避: ${avo.toFixed(2)}（${level(avo)}）`,
+    "",
+    "※裏付け: 高い。ECR-Rの全項目に対応した非公式日本語。4タイプは2つの点数を中央の4で区切った表示で、日本人平均ではない。著者らは点数そのものを見ることを勧めている。",
   ].join("\n");
   show("result");
   window.scrollTo(0, 0);
