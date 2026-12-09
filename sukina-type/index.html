@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="10問。直感で選ぶと、好きなタイプの輪郭が出ます。娯楽の診断です。">
+<meta property="og:title" content="好きなタイプ診断">
+<meta property="og:description" content="10問。直感で選ぶと、好きなタイプの輪郭が出ます。">
+<title>好きなタイプ診断</title>
+<style>
+  :root {
+    --ink: #161616;
+    --muted: #555;
+    --line: #d8d8d8;
+    --gold: #f3d48a;
+    --night: #070a14;
+  }
+  * { box-sizing: border-box; }
+  html { line-break: strict; word-break: auto-phrase; }
+  p, h1, .choice span, .traits li { text-wrap: pretty; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: #fff;
+    font-family: "Yu Gothic UI", "Hiragino Sans", "Meiryo", sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    color-scheme: light;
+    transition: background-color .55s ease, color .55s ease;
+  }
+  body.night {
+    background-color: var(--night);
+    background-image: none;
+    color: #f4efe6;
+    color-scheme: dark;
+  }
+  .sky {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+    opacity: .75;
+  }
+  .meteor {
+    position: absolute;
+    height: 1.5px;
+    width: 140px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(255,255,255,0), #fff 45%, var(--gold));
+    filter: drop-shadow(0 0 6px rgba(243, 212, 138, .85));
+    opacity: 0;
+    animation: shoot 4.2s linear infinite;
+  }
+  @keyframes shoot {
+    0% { transform: translate3d(0, 0, 0) rotate(16deg); opacity: 0; }
+    12% { opacity: .45; }
+    100% { transform: translate3d(62vw, 18vh, 0) rotate(16deg); opacity: 0; }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: .2; }
+    50% { opacity: 1; }
+  }
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: max(22px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom));
+  }
+  .mincho {
+    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS PMincho", serif;
+  }
+  h1 {
+    margin: 0 0 14px;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.4;
+    border-bottom: 3px solid var(--ink);
+    padding-bottom: 8px;
+  }
+  .hero h1 { font-size: 1.7rem; }
+  .kicker {
+    margin: 0 0 10px;
+    font-size: .75rem;
+    letter-spacing: .22em;
+  }
+  .seal {
+    width: 68px;
+    height: 68px;
+    margin: 0 0 18px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    letter-spacing: .14em;
+    font-size: .92rem;
+    transform: rotate(-8deg);
+  }
+  .lead { margin: 0 0 22px; }
+  body.night .lead, body.night .fine, body.night .note { color: #ddd4c6; }
+  button, .btn {
+    font: inherit;
+    cursor: pointer;
+    border: 0;
+    color: inherit;
+    background: none;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  body.night button:focus-visible { outline-color: var(--gold); }
+  .btn-primary, .btn-ghost {
+    display: block;
+    width: 100%;
+    border-radius: 0;
+    padding: 12px 14px;
+    letter-spacing: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .btn-primary { background: var(--ink); color: #fff; }
+  body.night .btn-primary,
+  body.night .btn-ghost {
+    border-radius: 999px;
+    padding: 15px 18px;
+    letter-spacing: .16em;
+    font-size: .92rem;
+    font-weight: 400;
+  }
+  body.night .btn-primary { background: var(--gold); color: #1a1408; }
+  .btn-ghost {
+    margin-top: 8px;
+    border: 1px solid var(--ink);
+    background: #fff;
+  }
+  body.night .btn-ghost {
+    background: var(--night);
+    opacity: 1;
+    border-color: rgba(244, 239, 230, .5);
+    color: #f4efe6;
+  }
+  .btn-primary:hover, .btn-ghost:hover { opacity: .92; }
+  .fine, .note { margin: 16px 0 0; font-size: .8rem; color: var(--muted); }
+  .prog {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px;
+    font-size: .9rem;
+    font-weight: 700;
+  }
+  .bar {
+    height: 8px;
+    margin: 0 0 18px;
+    background: #ececec;
+  }
+  .bar > span {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+  }
+  .quiz h1 { font-size: 1.2rem; margin: 0 0 6px; }
+  .quiz .choice:first-of-type { border-top: 1px solid var(--line); }
+  .choice {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.6rem 1fr;
+    gap: 8px;
+    align-items: start;
+    text-align: left;
+    margin: 0;
+    padding: 13px 8px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .choice .idx { font-weight: 700; padding-top: .15em; }
+  .choice:active { background: #f3f3f3; }
+  .choice.is-on,
+  .choice.is-on:active { background: var(--ink); color: #fff; }
+  .text-btn {
+    margin-top: 14px;
+    padding: 8px 0;
+    color: var(--ink);
+    font-size: .95rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .text-btn:disabled { opacity: .35; cursor: default; }
+  .result h1 { font-size: 1.55rem; }
+  .gauge { margin: 0 0 8px; }
+  .gauge-top, .traits-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: .9rem;
+    font-weight: 700;
+  }
+  .gauge-track {
+    height: 8px;
+    margin-top: 8px;
+    background: #ececec;
+    overflow: hidden;
+  }
+  .gauge-track > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--ink);
+    animation: fill .8s ease forwards;
+  }
+  @keyframes fill { to { width: var(--w); } }
+  .copy { margin: 14px 0 0; }
+  .actions { margin-top: 26px; }
+  body.night {
+    color: #f4efe6;
+  }
+  body.night h1,
+  body.night .mincho {
+    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS PMincho", serif;
+    font-weight: 500;
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  body.night .kicker { color: var(--gold); }
+  body.night .seal { color: var(--gold); }
+  body.night .result h1 {
+    font-size: clamp(2.15rem, 8vw, 3.15rem);
+    letter-spacing: .2em;
+    margin: 12px 0 0;
+  }
+  body.night .gauge-top,
+  body.night .traits-label { font-weight: 400; }
+  .score-label {
+    margin: 22px 0 0;
+    letter-spacing: .28em;
+    font-size: .78rem;
+    color: var(--gold);
+  }
+  body.night .traits-label {
+    color: rgba(243, 212, 138, .84);
+    letter-spacing: .14em;
+    font-size: .75rem;
+    font-weight: 400;
+  }
+  .score {
+    margin: 0 0 6px;
+    font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
+    font-weight: 560;
+    font-size: clamp(4rem, 20vw, 6.15rem);
+    letter-spacing: -0.04em;
+    line-height: .95;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    text-shadow: 0 0 28px rgba(243, 212, 138, .35);
+  }
+  .score.pop { animation: pop .35s ease; }
+  @keyframes pop {
+    from { transform: scale(.96); }
+    to { transform: none; }
+  }
+  .traits {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+  }
+  .traits li {
+    border: 1px solid rgba(243, 212, 138, .45);
+    border-radius: 999px;
+    padding: 5px 12px;
+    letter-spacing: .04em;
+    font-size: .86rem;
+    line-height: 1.45;
+  }
+  .status { min-height: 1.2em; }
+  .sharebox {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    min-height: 8.5em;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    padding: 10px 12px;
+    font: inherit;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  body.night .sharebox {
+    background: #101624;
+    color: #f4efe6;
+    border-color: rgba(243, 212, 138, .4);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    .gauge-track > span { width: var(--w); }
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<noscript><p style="padding:24px">この診断は、JavaScriptをオンにすると動きます。</p></noscript>
+<script>
+(function () {
+  /** この数以上、流星側を選ぶと特殊結果。10問中。 */
+  var SPECIAL_AT = 5;
+
+  var TYPES = {
+    sun: {
+      name: "真昼に笑う人",
+      text: "あなたが好きなのは、一緒にいると空気が明るくなる人です。楽しさが先に立って、その流れの中にあなたも入っている。会話が続いて、予定が当日のうちに増えていく関係が似合います。",
+      scene: "昼の外出、よく笑う食卓、友達の輪の内側。"
+    },
+    book: {
+      name: "あとから好きになる人",
+      text: "あなたが好きなのは、最初に全部を見せない人です。沈黙が、その人の一部に感じる。世界の持ち方がはっきりしていて、急がずにそこへ混ざっていける距離を選んでいます。",
+      scene: "静かな店、展示のあと、夜に少し長くなる話。"
+    },
+    home: {
+      name: "隣が安心な人",
+      text: "あなたが好きなのは、平常がうまい人です。大きいイベントの日より、普通の曜日の連絡が自然な人。弱い日に経緯を組み立てなくても、横にいてくれることが好きの中心です。",
+      scene: "同じ食卓、短い連絡、説明を省ける距離。"
+    }
+  };
+
+  var QUESTIONS = [
+    {
+      q: "最初に、気になる顔は？",
+      options: [
+        { type: "sun", text: "笑った瞬間がいちばんいい。明るさが先に来る" },
+        { type: "book", text: "考えごとをしている眉。少し難しそうな顔" },
+        { ryusei: true, trait: "静かで綺麗な顔", text: "整っていて目が静か。かっこいいより先に、綺麗が出る" },
+        { type: "home", text: "穏やかで、見ているだけで肩の力が抜ける" }
+      ]
+    },
+    {
+      q: "好きな笑い方は？",
+      options: [
+        { type: "sun", text: "よく笑って、その明るさで場が動く" },
+        { type: "book", text: "ほとんど笑わない。ふっとしたときだけ近い" },
+        { type: "home", text: "一緒にいるあいだに、少しずつ増えていく" },
+        { ryusei: true, trait: "笑った瞬間の少年", text: "クールな顔が、笑った瞬間だけ急に少年になる" }
+      ]
+    },
+    {
+      q: "声と話し方は？",
+      options: [
+        { type: "sun", text: "明るくて、会話が途切れない" },
+        { ryusei: true, trait: "低くて少ない言葉", text: "低めで、言葉が少ない。必要なことだけをゆっくり" },
+        { type: "book", text: "やわらかくて、聞き役がうまい" },
+        { type: "home", text: "低めでハキハキしている。話の筋を通す" }
+      ]
+    },
+    {
+      q: "並んだときの身体は？",
+      options: [
+        { ryusei: true, trait: "高すぎない身長", text: "170cm台。高すぎなくて、目線が近く、立ち姿が絵になる" },
+        { type: "sun", text: "身長はおまけ。元気で、歩幅が合いそうならいい" },
+        { type: "book", text: "身長では選ばない。雰囲気がすべて" },
+        { type: "home", text: "かなり高くて、少し見上げる" }
+      ]
+    },
+    {
+      q: "惹かれる中身は？",
+      options: [
+        { type: "sun", text: "賑やかな人なのに、二人になると急に素直" },
+        { type: "book", text: "自分の世界が濃くて、興味の外には淡々としている" },
+        { ryusei: true, trait: "不器用なまっすぐさ", text: "近寄りがたい顔なのに、好きになると不器用で一直線" },
+        { type: "home", text: "普段は穏やかで、いざというとき一番頼りになる" }
+      ]
+    },
+    {
+      q: "その人の手に、似合うものは？",
+      options: [
+        { type: "sun", text: "ボールやラケット。外で動いている感触" },
+        { type: "book", text: "本の端と、コーヒーカップ" },
+        { type: "home", text: "包丁と、誰かの皿" },
+        { ryusei: true, trait: "格闘と和菓子", text: "格闘でできた強さと、和菓子を静かにつまむ細かさ" }
+      ]
+    },
+    {
+      q: "似合う服装は？",
+      options: [
+        { type: "sun", text: "色のあるカジュアル。その日の気分が服に出る" },
+        { ryusei: true, trait: "墨色と和装", text: "黒と白と墨色。飾りが少なく、和装も似合う" },
+        { type: "home", text: "やわらかいニット。家にいるときの空気" },
+        { type: "book", text: "きれいめのジャケット。襟が整っている" }
+      ]
+    },
+    {
+      q: "理想の半日は？",
+      options: [
+        { type: "sun", text: "昼の街。並んで、食べて、また歩く" },
+        { type: "book", text: "展示を見て、そのあと長く話す" },
+        { ryusei: true, trait: "夜の港", text: "夜の港。海風の中で、人が少ない空を見る" },
+        { type: "home", text: "家で映画。なにか作って、同じ皿で食べる" }
+      ]
+    },
+    {
+      q: "似合う季節は？",
+      options: [
+        { ryusei: true, trait: "9月の夜", text: "9月。夏が終わる直前の、まだ暑い夜" },
+        { type: "home", text: "冬。コートの内側と、白い息" },
+        { type: "sun", text: "真夏。熱量と、祭りのあと" },
+        { type: "book", text: "春。やわらかい光と、新しい話" }
+      ]
+    },
+    {
+      q: "最後に。こんな人はどうでしょう",
+      options: [
+        { type: "sun", text: "友達が多くて、その輪に私を入れてくれる" },
+        { type: "book", text: "自分の世界がはっきりしていて、そこへ招いてくれる" },
+        { type: "home", text: "小さい好みを、言われなくても覚えている" },
+        { ryusei: true, trait: "海と、夜空の名前", text: "海に近い土地の人で、名前に夜空の言葉が混ざっている" }
+      ]
+    }
+  ];
+
+  var app = document.getElementById("app");
+  var state = { screen: "intro", i: 0, answers: [] };
+  var locked = false;
+  var raf = 0;
+  var countTimer = 0;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function setTheme(color) {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", color);
+  }
+
+  function stopAnim() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    if (countTimer) clearTimeout(countTimer);
+    countTimer = 0;
+  }
+
+  function skyHtml() {
+    if (reduce) {
+      var still = "";
+      for (var i = 0; i < 24; i++) {
+        var x = Math.round((i * 37) % 100);
+        var y = Math.round((i * 53) % 100);
+        still += '<span class="star" style="left:' + x + '%;top:' + y + '%;width:2px;height:2px"></span>';
+      }
+      return '<div class="sky" aria-hidden="true">' + still + "</div>";
+    }
+    var html = "";
+    for (var s = 0; s < 48; s++) {
+      var size = s % 9 === 0 ? 3 : (s % 4 === 0 ? 2 : 1);
+      var left = Math.round(Math.random() * 100);
+      var top = Math.round(Math.random() * 100);
+      var delay = (Math.random() * 3).toFixed(2);
+      var dur = (2.2 + Math.random() * 2.4).toFixed(2);
+      html += '<span class="star" style="left:' + left + "%;top:" + top + "%;width:" + size + "px;height:" + size + "px;animation:twinkle " + dur + "s ease-in-out " + delay + 's infinite"></span>';
+    }
+    for (var m = 0; m < 3; m++) {
+      var mt = Math.round(m * 7);
+      var ml = -28 - m * 6;
+      var md = (m * 0.85).toFixed(2);
+      var mdur = (3.4 + m * 0.35).toFixed(2);
+      html += '<span class="meteor" style="top:' + mt + "%;left:" + ml + "%;animation-delay:" + md + "s;animation-duration:" + mdur + 's"></span>';
+    }
+    return '<div class="sky" aria-hidden="true">' + html + "</div>";
+  }
+
+  function focusHeading() {
+    var h = app.querySelector("h1");
+    if (!h) return;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
+
+  function renderIntro() {
+    stopAnim();
+    state.screen = "intro";
+    document.body.classList.add("landing");
+    document.body.classList.remove("night");
+    setTheme("#ffffff");
+    document.title = "好きなタイプ診断";
+    var old = document.querySelector(".sky");
+    if (old) old.remove();
+    app.innerHTML =
+      '<section class="hero">' +
+        '<h1>好きなタイプ診断</h1>' +
+        '<p class="lead">10問あります。近いほうを選んでください。</p>' +
+        '<button class="btn-primary" type="button" data-act="start">はじめる</button>' +
+        '<p class="fine">遊びです。回答は保存しません。画面を閉じると消えます。</p>' +
+      "</section>";
+    focusHeading();
+  }
+
+  function renderQuiz() {
+    stopAnim();
+    state.screen = "quiz";
+    document.body.classList.remove("landing", "night");
+    setTheme("#ffffff");
+    document.title = "好きなタイプ診断";
+    var old = document.querySelector(".sky");
+    if (old) old.remove();
+    var q = QUESTIONS[state.i];
+    var picked = state.answers[state.i] ? state.answers[state.i].pick : -1;
+    var options = q.options.map(function (opt, idx) {
+      var on = idx === picked ? " is-on" : "";
+      return '<button class="choice' + on + '" type="button" data-choice="' + idx + '">' +
+        '<span class="idx">' + (idx + 1) + "</span>" +
+        "<span>" + esc(opt.text) + "</span>" +
+      "</button>";
+    }).join("");
+    var width = ((state.i + 1) / QUESTIONS.length) * 100;
+    app.innerHTML =
+      '<section class="quiz">' +
+        '<div class="prog"><span>第' + (state.i + 1) + '問</span><span>' + (state.i + 1) + " / " + QUESTIONS.length + "</span></div>" +
+        '<div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="' + QUESTIONS.length + '" aria-valuenow="' + (state.i + 1) + '" aria-label="質問の進み具合"><span style="width:' + width + '%"></span></div>' +
+        "<h1>" + esc(q.q) + "</h1>" +
+        options +
+        (state.i === 0 ? "" : '<button class="text-btn" type="button" data-act="back">戻る</button>') +
+      "</section>";
+    focusHeading();
+  }
+
+  function tally() {
+    var scores = { sun: 0, book: 0, home: 0 };
+    var ryusei = 0;
+    var traits = [];
+    state.answers.forEach(function (a) {
+      if (a.ryusei) {
+        ryusei += 1;
+        traits.push(a.trait);
+      } else if (a.type && scores[a.type] != null) {
+        scores[a.type] += 1;
+      }
+    });
+    var winner = "book";
+    var best = -1;
+    Object.keys(scores).forEach(function (key) {
+      if (scores[key] > best) {
+        best = scores[key];
+        winner = key;
+      }
+    });
+    for (var i = state.answers.length - 1; i >= 0; i--) {
+      var a = state.answers[i];
+      if (!a.ryusei && a.type && scores[a.type] === best) {
+        winner = a.type;
+        break;
+      }
+    }
+    var rest = state.answers.length - ryusei;
+    var pct = rest <= 0 ? 80 : Math.round(62 + (best / rest) * 34);
+    pct = Math.max(58, Math.min(96, pct));
+    return { scores: scores, ryusei: ryusei, traits: traits, winner: winner, pct: pct };
+  }
+
+  function densityLine(pct) {
+    if (pct >= 88) return "答えの向きが、かなりそろっていました。";
+    if (pct >= 74) return "いちばん多かった輪郭を、結果にしています。";
+    return "いくつかに割れました。その中で、一番厚かったのがこれです。";
+  }
+
+  function renderResult() {
+    stopAnim();
+    state.screen = "result";
+    var result = tally();
+    if (result.ryusei >= SPECIAL_AT) renderSpecial(result);
+    else renderNormal(result);
+  }
+
+  function renderNormal(result) {
+    document.body.classList.remove("landing", "night");
+    setTheme("#ffffff");
+    document.title = "診断結果";
+    var old = document.querySelector(".sky");
+    if (old) old.remove();
+    var type = TYPES[result.winner];
+    var hint = result.ryusei >= 3
+      ? '<p class="note">枠に収まりきらない答えが、いくつか混ざっていました。気になった選択肢があるなら、次はそこへ寄せてみてください。</p>'
+      : "";
+    app.innerHTML =
+      '<section class="result">' +
+        "<h1>" + esc(type.name) + "</h1>" +
+        '<div class="gauge">' +
+          '<div class="gauge-top"><span>一致度</span><span>' + result.pct + " / 100</span></div>" +
+          '<div class="gauge-track" role="img" aria-label="一致度 ' + result.pct + '"><span style="--w:' + result.pct + '%"></span></div>' +
+        "</div>" +
+        '<p class="note" style="margin-top:8px">' + densityLine(result.pct) + "</p>" +
+        '<p class="copy">' + esc(type.text) + "</p>" +
+        '<p class="copy">近い場面は、' + esc(type.scene) + "</p>" +
+        hint +
+        '<div class="actions">' +
+          '<button class="btn-primary" type="button" data-act="again">もう一度</button>' +
+          '<button class="btn-ghost" type="button" data-act="copy">結果をコピー</button>' +
+          '<p class="status" aria-live="polite"></p>' +
+        "</div>" +
+        '<p class="fine">遊びの診断です。統計の裏付けはありません。</p>' +
+      "</section>";
+    focusHeading();
+  }
+
+  function personName() {
+    return String.fromCharCode(27178, 27996, 27969, 26143);
+  }
+
+  function specialLead(n) {
+    if (n >= QUESTIONS.length) return "10問全部が、同じ人を指していました。";
+    if (n >= 8) return n + "問が、同じ人を指していました。";
+    return n + "問が、同じ人に重なりました。数値は一致度ではなく、好き度です。";
+  }
+
+  function renderSpecial(result) {
+    document.body.classList.remove("landing");
+    document.body.classList.add("night");
+    setTheme("#070a14");
+    document.title = personName() + " 好き度100000";
+    var old = document.querySelector(".sky");
+    if (old) old.remove();
+    document.body.insertAdjacentHTML("afterbegin", skyHtml());
+    var items = result.traits.map(function (t) {
+      return "<li>" + esc(t) + "</li>";
+    }).join("");
+    app.innerHTML =
+      '<section class="result step">' +
+        '<p class="seal mincho">星</p>' +
+        '<p class="kicker">測定不能</p>' +
+        "<h1>" + esc(personName()) + "</h1>" +
+        '<p class="score-label">好き度</p>' +
+        '<p class="score" id="score" aria-live="polite">' + (reduce ? "100000" : "0") + "</p>" +
+        '<p class="lead">' + esc(specialLead(result.ryusei)) + "</p>" +
+        '<p class="traits-label"><span>重なった輪郭</span><span>' + result.ryusei + " / " + QUESTIONS.length + "</span></p>" +
+        '<ul class="traits">' + items + "</ul>" +
+        '<p class="copy">別々の質問に見えて、向き先はひとつでした。診断の上限は100です。好き度は、その千倍で止めています。まだ伸びしろがありそうです。</p>' +
+        '<div class="actions">' +
+          '<button class="btn-primary" type="button" data-act="again">もう一度</button>' +
+          '<button class="btn-ghost" type="button" data-act="copy">結果をコピー</button>' +
+          '<p class="status" aria-live="polite"></p>' +
+        "</div>" +
+        '<p class="fine">娯楽です。名前が出たのは、答えがそこに集まったからです。</p>' +
+      "</section>";
+    focusHeading();
+    var score = document.getElementById("score");
+    if (!reduce && score) countUp(score);
+  }
+
+  function countUp(el) {
+    var start = performance.now();
+    var dur = 1600;
+    var done = false;
+    var mine = 0;
+    function finish() {
+      if (done) return;
+      done = true;
+      if (countTimer) clearTimeout(countTimer);
+      countTimer = 0;
+      if (mine) cancelAnimationFrame(mine);
+      if (raf === mine) raf = 0;
+      el.textContent = "100000";
+      el.classList.add("pop");
+    }
+    function frame(now) {
+      if (done) return;
+      var t = Math.min(1, (now - start) / dur);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(eased * 100000));
+      if (t < 1) {
+        mine = requestAnimationFrame(frame);
+        raf = mine;
+      } else finish();
+    }
+    countTimer = window.setTimeout(finish, 1900);
+    mine = requestAnimationFrame(frame);
+    raf = mine;
+  }
+
+  function choose(index) {
+    if (locked || state.screen !== "quiz") return;
+    var opt = QUESTIONS[state.i].options[index];
+    if (!opt) return;
+    locked = true;
+    app.querySelectorAll("[data-choice]").forEach(function (btn, i) {
+      btn.classList.toggle("is-on", i === index);
+    });
+    state.answers[state.i] = {
+      pick: index,
+      type: opt.type || null,
+      ryusei: !!opt.ryusei,
+      trait: opt.trait || ""
+    };
+    state.answers.length = state.i + 1;
+    window.setTimeout(function () {
+      locked = false;
+      if (state.i < QUESTIONS.length - 1) {
+        state.i += 1;
+        renderQuiz();
+      } else {
+        renderResult();
+      }
+    }, 220);
+  }
+
+  function back() {
+    if (locked || state.screen !== "quiz" || state.i === 0) return;
+    state.i -= 1;
+    renderQuiz();
+  }
+
+  function shareText() {
+    var result = tally();
+    var url = location.href.split("#")[0];
+    if (result.ryusei >= SPECIAL_AT) {
+      return "好きなタイプ診断\n\n" + personName() + "\n好き度 100000\n\nタイプの上限は100。これは、その千倍。\n" +
+        QUESTIONS.length + "問中" + result.ryusei + "問が、同じ人を指していました。\n\n" + url;
+    }
+    var type = TYPES[result.winner];
+    return "好きなタイプ診断\n\n結果：" + type.name + "\n一致度：" + result.pct + " / 100\n\n娯楽の診断です。\n" + url;
+  }
+
+  function copyResult() {
+    var text = shareText();
+    var status = app.querySelector(".status");
+    function showBox() {
+      if (!status) return;
+      status.textContent = "下の文章を長押ししてコピーできます";
+      var box = app.querySelector(".sharebox");
+      if (!box) {
+        box = document.createElement("textarea");
+        box.className = "sharebox";
+        box.readOnly = true;
+        status.after(box);
+      }
+      box.value = text;
+      box.focus();
+      box.select();
+    }
+    function done(ok) {
+      if (!status) return;
+      if (ok) {
+        status.textContent = "コピーしました";
+        var box = app.querySelector(".sharebox");
+        if (box) box.remove();
+      } else showBox();
+    }
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-999px";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(area);
+      done(ok);
+    }
+  }
+
+  app.addEventListener("click", function (e) {
+    var choice = e.target.closest("[data-choice]");
+    if (choice) {
+      choose(Number(choice.getAttribute("data-choice")));
+      return;
+    }
+    var act = e.target.closest("[data-act]");
+    if (!act) return;
+    var name = act.getAttribute("data-act");
+    if (name === "start" || name === "again") {
+      state.i = 0;
+      state.answers = [];
+      locked = false;
+      renderQuiz();
+    } else if (name === "back") {
+      back();
+    } else if (name === "copy") {
+      copyResult();
+    }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (state.screen !== "quiz") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var n = Number(e.key);
+    if (n >= 1 && n <= 4) choose(n - 1);
+  });
+
+  renderIntro();
+})();
+</script>
+</body>
+</html>
