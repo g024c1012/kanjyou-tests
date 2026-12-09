@@ -268,6 +268,21 @@
     text-shadow: 0 0 28px rgba(243, 212, 138, .35);
   }
   .score.pop { animation: pop .35s ease; }
+  body.perfect { background-color: #120c08; }
+  body.perfect::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 30%, rgba(243, 212, 138, .34), transparent 46%);
+  }
+  body.perfect .score {
+    font-size: clamp(6rem, 34vw, 9rem);
+    line-height: .8;
+    color: #fff6d2;
+    text-shadow: 0 0 42px rgba(243, 212, 138, .95);
+  }
   @keyframes pop {
     from { transform: scale(.96); }
     to { transform: none; }
@@ -441,6 +456,7 @@
   var locked = false;
   var raf = 0;
   var countTimer = 0;
+  var beyondTimer = 0;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function esc(s) {
@@ -459,6 +475,8 @@
     raf = 0;
     if (countTimer) clearTimeout(countTimer);
     countTimer = 0;
+    if (beyondTimer) clearTimeout(beyondTimer);
+    beyondTimer = 0;
   }
 
   function skyHtml() {
@@ -501,7 +519,7 @@
     stopAnim();
     state.screen = "intro";
     document.body.classList.add("landing");
-    document.body.classList.remove("night");
+    document.body.classList.remove("night", "perfect");
     setTheme("#ffffff");
     document.title = "好きなタイプ診断";
     var old = document.querySelector(".sky");
@@ -519,7 +537,7 @@
   function renderQuiz() {
     stopAnim();
     state.screen = "quiz";
-    document.body.classList.remove("landing", "night");
+    document.body.classList.remove("landing", "night", "perfect");
     setTheme("#ffffff");
     document.title = "好きなタイプ診断";
     var old = document.querySelector(".sky");
@@ -593,7 +611,7 @@
   }
 
   function renderNormal(result) {
-    document.body.classList.remove("landing", "night");
+    document.body.classList.remove("landing", "night", "perfect");
     setTheme("#ffffff");
     document.title = "診断結果";
     var old = document.querySelector(".sky");
@@ -628,33 +646,38 @@
   }
 
   function specialLead(n) {
-    if (n >= QUESTIONS.length) return "10問全部が、同じ人を指していました。";
     if (n >= 8) return n + "問が、同じ人を指していました。";
     return n + "問が、同じ人に重なりました。数値は一致度ではなく、好き度です。";
   }
 
   function renderSpecial(result) {
-    document.body.classList.remove("landing");
+    var perfect = result.ryusei >= QUESTIONS.length;
+    document.body.classList.remove("landing", "perfect");
     document.body.classList.add("night");
-    setTheme("#070a14");
-    document.title = personName() + " 好き度100000";
+    setTheme(perfect && reduce ? "#120c08" : "#070a14");
+    document.title = personName() + (perfect && reduce ? " 全問一致" : " 好き度100000");
     var old = document.querySelector(".sky");
     if (old) old.remove();
     document.body.insertAdjacentHTML("afterbegin", skyHtml());
     var items = result.traits.map(function (t) {
       return "<li>" + esc(t) + "</li>";
     }).join("");
+    var finalPerfect = perfect && reduce;
     app.innerHTML =
       '<section class="result step">' +
-        '<p class="seal mincho">星</p>' +
-        '<p class="kicker">測定不能</p>' +
+        '<p class="seal mincho">' + (finalPerfect ? "全" : "星") + "</p>" +
+        '<p class="kicker">' + (finalPerfect ? "全問一致" : "測定不能") + "</p>" +
         "<h1>" + esc(personName()) + "</h1>" +
         '<p class="score-label">好き度</p>' +
-        '<p class="score" id="score" aria-live="polite">' + (reduce ? "100000" : "0") + "</p>" +
-        '<p class="lead">' + esc(specialLead(result.ryusei)) + "</p>" +
+        '<p class="score" id="score" aria-live="polite">' + (reduce ? (finalPerfect ? "∞" : "100000") : "0") + "</p>" +
+        '<p class="lead">' + (finalPerfect
+          ? "10問全部が、同じ人でした。100000は、ここで外れました。"
+          : esc(specialLead(result.ryusei))) + "</p>" +
         '<p class="traits-label"><span>重なった輪郭</span><span>' + result.ryusei + " / " + QUESTIONS.length + "</span></p>" +
         '<ul class="traits">' + items + "</ul>" +
-        '<p class="copy">別々の質問に見えて、向き先はひとつでした。診断の上限は100です。好き度は、その千倍で止めています。まだ伸びしろがありそうです。</p>' +
+        '<p class="copy">' + (finalPerfect
+          ? "重なった輪郭は、10個すべてです。好き度は、数字をやめています。"
+          : "別々の質問に見えて、向き先はひとつでした。診断の上限は100です。好き度は、その千倍で止めています。まだ伸びしろがありそうです。") + "</p>" +
         '<div class="actions">' +
           '<button class="btn-primary" type="button" data-act="again">もう一度</button>' +
           '<button class="btn-ghost" type="button" data-act="copy">結果をコピー</button>' +
@@ -662,12 +685,40 @@
         "</div>" +
         '<p class="fine">娯楽です。名前が出たのは、答えがそこに集まったからです。</p>' +
       "</section>";
+    if (finalPerfect) document.body.classList.add("perfect");
     focusHeading();
     var score = document.getElementById("score");
-    if (!reduce && score) countUp(score);
+    if (!reduce && score) {
+      countUp(score, perfect ? function () {
+        beyondTimer = window.setTimeout(revealPerfect, 700);
+      } : null);
+    }
   }
 
-  function countUp(el) {
+  function revealPerfect() {
+    beyondTimer = 0;
+    if (!document.body.classList.contains("night")) return;
+    document.body.classList.add("perfect");
+    setTheme("#120c08");
+    document.title = personName() + " 全問一致";
+    var seal = app.querySelector(".seal");
+    var kicker = app.querySelector(".kicker");
+    var lead = app.querySelector(".lead");
+    var copy = app.querySelector(".copy");
+    var score = document.getElementById("score");
+    if (seal) seal.textContent = "全";
+    if (kicker) kicker.textContent = "全問一致";
+    if (lead) lead.textContent = "10問全部が、同じ人でした。100000は、ここで外れました。";
+    if (copy) copy.textContent = "重なった輪郭は、10個すべてです。好き度は、数字をやめています。";
+    if (score) {
+      score.textContent = "∞";
+      score.classList.remove("pop");
+      void score.offsetWidth;
+      score.classList.add("pop");
+    }
+  }
+
+  function countUp(el, onDone) {
     var start = performance.now();
     var dur = 1600;
     var done = false;
@@ -681,6 +732,7 @@
       if (raf === mine) raf = 0;
       el.textContent = "100000";
       el.classList.add("pop");
+      if (onDone) onDone();
     }
     function frame(now) {
       if (done) return;
@@ -732,6 +784,9 @@
   function shareText() {
     var result = tally();
     var url = location.href.split("#")[0];
+    if (result.ryusei >= QUESTIONS.length) {
+      return "好きなタイプ診断\n\n" + personName() + "\n全問一致\n好き度 ∞\n\n10問全部。100000は途中でした。\n\n" + url;
+    }
     if (result.ryusei >= SPECIAL_AT) {
       return "好きなタイプ診断\n\n" + personName() + "\n好き度 100000\n\nタイプの上限は100。これは、その千倍。\n" +
         QUESTIONS.length + "問中" + result.ryusei + "問が、同じ人を指していました。\n\n" + url;
