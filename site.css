@@ -91,3 +91,37 @@ body.has-site-nav > :not(.cat-scene):not(.cat-chase):not(.site-nav) {
 @media (prefers-reduced-motion: reduce) {
   .cat-chase { animation: none; right: 12px; }
 }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+  flex: none;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--btn-l, #96abf8), var(--btn-r, #8090e7));
+  color: var(--btn-ink, #303593);
+  padding: 8px 40px 8px 14px;
+  line-height: 1.35;
+}
+button::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  width: 20px;
+  height: 16px;
+  transform: translateY(-50%);
+  background: var(--btn-ink, #303593);
+  -webkit-mask: url("theme/paw-mark.png") center / contain no-repeat;
+  mask: url("theme/paw-mark.png") center / contain no-repeat;
+  pointer-events: none;
+}
+button.ghost {
+  background: linear-gradient(90deg, var(--btn-soft-l, #c9e8fb), var(--btn-soft-r, #bbe4fa));
+}
+button:focus-visible {
+  outline: 2px solid var(--btn-ink, #303593);
+  outline-offset: 2px;
+}

@@ -9,6 +9,8 @@
   :root {
     --bg: #FBF0D8; --card: #FFF9F0; --text: #2c2926; --muted: #6f675e; --line: #eadcc6;
     --accent: #4a6cf7;
+    --btn-l: #96abf8; --btn-r: #8090e7; --btn-ink: #303593;
+    --btn-soft-l: #c9e8fb; --btn-soft-r: #bbe4fa;
     --N: #e05a5a; --E: #f2a33a; --O: #8e5bd8; --A: #3bb37a; --C: #3a86e0;
   }
   * { box-sizing: border-box; }
@@ -18,8 +20,7 @@
   h2 { font-size: 1.2rem; margin: 32px 0 12px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
   .muted { color: var(--muted); font-size: .9rem; }
-  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px 20px; }
-  button.ghost { background: transparent; color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
   button:disabled { opacity: .4; cursor: default; }
   .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
   .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }

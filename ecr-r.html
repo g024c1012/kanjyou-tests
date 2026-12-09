@@ -9,6 +9,8 @@
   :root {
     --bg: #FBF0D8; --card: #FFF9F0; --text: #2c2926; --muted: #6f675e; --line: #eadcc6;
     --accent: #e0567a; --anx: #e05a5a; --avo: #3a86e0;
+    --btn-l: #f09798; --btn-r: #f07e86; --btn-ink: #7d1d29;
+    --btn-soft-l: #fbdfeb; --btn-soft-r: #f8cfe2;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
@@ -18,8 +20,7 @@
   h3 { font-size: 1rem; margin: 16px 0 4px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
   .muted { color: var(--muted); font-size: .9rem; }
-  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px 20px; }
-  button.ghost { background: transparent; color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
   button:disabled { opacity: .4; cursor: default; }
   .progress { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 5; }
   .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
