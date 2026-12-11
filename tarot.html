@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タロット</title>
+<meta name="description" content="猫の大アルカナ22枚。恋愛、金運、今日の運勢、仕事から選んで、並べたカードを自分で引きます。">
+<link rel="stylesheet" href="site.css">
+<style>
+  :root {
+    --bg: #0d1220; --card: transparent; --text: #f8e4cb; --muted: #cbb89a; --line: rgba(248, 228, 203, .38);
+    --accent: #f8e4cb;
+    --btn-l: #f8e4cb; --btn-r: #ecd4b4; --btn-ink: #0d1220;
+    --btn-soft-l: transparent; --btn-soft-r: transparent;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1, h2, h3, legend, .jpname, .mini-name {
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "Palatino Linotype", "Times New Roman", serif;
+    font-weight: 500;
+    color: var(--text);
+  }
+  h1 { font-size: 1.35rem; margin: 18px 0 0; letter-spacing: .22em; text-align: center; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; letter-spacing: .16em; }
+  h3 { font-size: 1.2rem; margin: 0; letter-spacing: .12em; }
+  .brand-art { width: 100%; height: auto; display: block; }
+  .lead { color: var(--muted); margin: 10px 0 0; text-align: center; letter-spacing: .04em; }
+  .sheet, .card, .night {
+    margin-top: 22px;
+    padding: 18px 16px 20px;
+    border: 1px solid rgba(248, 228, 203, .72);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--text);
+    box-shadow: inset 0 0 0 5px var(--bg), inset 0 0 0 6px rgba(248, 228, 203, .32);
+  }
+  .site-nav {
+    background: rgba(13, 18, 32, .94);
+    border-bottom-color: rgba(248, 228, 203, .28);
+  }
+  .site-nav a, .site-nav .brand { color: #f8e4cb; }
+  .site-nav a:hover, .site-nav a.active, .site-nav .brand:hover {
+    background: rgba(248, 228, 203, .12);
+    color: #fff;
+  }
+  .cat-scene, .cat-chase { display: none; }
+  button.ghost {
+    background: transparent;
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px rgba(248, 228, 203, .7);
+  }
+  button.ghost::after { background: var(--text); }
+  fieldset { border: 0; margin: 14px 0 0; padding: 0; }
+  legend { font-size: .9rem; letter-spacing: .14em; padding: 0; margin-bottom: 8px; }
+  .modes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .modes label {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+    letter-spacing: .06em;
+  }
+  .modes label:has(input:checked) {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+    font-weight: 700;
+  }
+  .modes input { margin-right: 6px; accent-color: var(--accent); }
+  .fine { color: var(--muted); font-size: .88rem; margin: 10px 0 0; }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .check { cursor: pointer; margin-right: auto; }
+  .check input { margin-right: 6px; accent-color: var(--accent); }
+  .mode-note { color: var(--muted); font-size: .85rem; margin: 10px 0 0; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.deck-btn:disabled { opacity: 1; }
+  button.deck-btn.taken { opacity: .28; }
+  .table .hintline { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+  .deck { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  button.deck-btn, button.mini, button.topic-tab {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    white-space: normal;
+    line-height: 1.35;
+    border-radius: 10px;
+    flex: none;
+  }
+  button.deck-btn::after, button.mini::after, button.topic-tab::after { content: none; }
+  button.deck-btn {
+    width: 100%;
+    display: flex;
+    aspect-ratio: 682 / 1024;
+    container-type: inline-size;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    background-color: #241c18;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(231, 211, 168, .16) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(-45deg, rgba(231, 211, 168, .16) 0 1px, transparent 1px 9px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, .35);
+    transform: rotate(var(--tilt, 0deg));
+    transition: transform .15s ease;
+  }
+  button.deck-btn:not(:disabled):hover { transform: rotate(var(--tilt, 0deg)) translateY(-4px); }
+  button.deck-btn:focus-visible, button.mini:focus-visible, button.topic-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  button.deck-btn.taken { opacity: .28; }
+  .back-frame {
+    width: 78%;
+    height: 82%;
+    border: 1px solid rgba(231, 211, 168, .75);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8cqi;
+    background: radial-gradient(circle at 50% 42%, rgba(231, 211, 168, .16), transparent 58%);
+  }
+  .back-paw {
+    width: 34cqi;
+    height: 26cqi;
+    background: #e7d3a8;
+    -webkit-mask: url("theme/paw-mark.png") center / contain no-repeat;
+    mask: url("theme/paw-mark.png") center / contain no-repeat;
+  }
+  .back-label {
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+    color: #e7d3a8;
+    letter-spacing: .28em;
+    font-size: 8cqi;
+    padding-left: .28em;
+  }
+  #drawn { scroll-margin-top: calc(var(--site-nav-h, 52px) + 8px); }
+  #drawn h2 { margin-top: 0; }
+  #drawn .jpname { color: var(--text); }
+  #reading { margin-top: 8px; }
+  .picks { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .big { margin: 0; width: min(200px, 100%); text-align: center; }
+  .picks.n1 .big { width: min(250px, 88%); }
+  .pos {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    font-size: .82rem;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .ori {
+    font-size: .72rem;
+    letter-spacing: .06em;
+    background: rgba(248, 228, 203, .16);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .big-card {
+    aspect-ratio: 682 / 1024;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #101628;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
+  }
+  .big-card img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .big-card.rev img { transform: rotate(180deg); }
+  .jpname {
+    margin-top: 6px;
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+    font-size: 1.15rem;
+    letter-spacing: .12em;
+  }
+  .read-item { border-left: 4px solid #8a7344; padding: 2px 0 2px 12px; margin-top: 14px; }
+  .read-kicker { margin: 0; font-size: .78rem; letter-spacing: .08em; color: var(--muted); }
+  .intro { margin: 6px 0 4px; }
+  .read-item p:last-child { margin-bottom: 0; }
+  .summary { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 700; }
+  .codex {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+  }
+  button.mini {
+    width: 100%;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 6px 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: border-color .15s, transform .15s;
+  }
+  button.mini img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+    aspect-ratio: 682 / 1024;
+    object-fit: contain;
+    background: #101628;
+  }
+  button.mini:hover { border-color: #e0c49a; transform: translateY(-1px); }
+  button.mini[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+  .mini-name {
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+    font-size: .86rem;
+    letter-spacing: .04em;
+    line-height: 1.3;
+  }
+  .detail-head { display: flex; gap: 14px; align-items: center; }
+  .detail-head img {
+    width: 96px;
+    height: auto;
+    border-radius: 8px;
+    display: block;
+    flex: none;
+  }
+  .detail-head .en { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+  .topic-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  button.topic-tab {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: .82rem;
+  }
+  button.topic-tab[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 700; }
+  .dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .dir { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .dir h4 { margin: 0 0 6px; font-size: .95rem; }
+  .dir p { margin: 0; }
+  .foot { color: var(--muted); font-size: .85rem; }
+  #codex-detail { scroll-margin-top: calc(var(--site-nav-h, 52px) + 12px); }
+  @media (max-width: 640px) {
+    .deck { grid-template-columns: repeat(4, 1fr); }
+    .dirs { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .picks.n3 { flex-direction: column; align-items: center; }
+    .picks.n3 .big { width: min(260px, 88%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button.deck-btn, button.mini { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="brand-art" src="tarot/title.png" alt="猫の大アルカナ">
+  <h1>タロット</h1>
+  <p class="lead">項目を選んで、前に並べたカードから、決めた枚数だけ自分で引きます。意味は、その項目のものになります。心理検査ではなく、遊びです。</p>
+
+  <section class="card" aria-label="引き方">
+    <fieldset>
+      <legend>項目</legend>
+      <div class="modes" id="topics">
+        <label><input type="radio" name="topic" value="today" checked>今日の運勢</label>
+        <label><input type="radio" name="topic" value="love">恋愛</label>
+        <label><input type="radio" name="topic" value="money">金運</label>
+        <label><input type="radio" name="topic" value="work">仕事</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>枚数</legend>
+      <div class="modes" id="counts">
+        <label><input type="radio" name="count" value="1">1枚</label>
+        <label><input type="radio" name="count" value="3" checked>3枚</label>
+      </div>
+    </fieldset>
+    <p class="fine">正位置はそのテーマが出ている状態、逆位置は滞り・内側・やりすぎです。逆位置のカードは、絵を上下逆に置きます。</p>
+    <div class="actions">
+      <label class="check"><input type="checkbox" id="allow-rev" checked>逆位置も出す</label>
+      <button type="button" class="ghost" id="reset" disabled>選び直す</button>
+      <button type="button" id="reshuffle">並べ直す</button>
+    </div>
+    <p class="mode-note" id="mode-note">項目を変えると、すでに引いたカードの意味も、その項目に切り替わります。</p>
+  </section>
+
+  <section class="table night" aria-label="並べたカード">
+    <h2>前に並べたカード</h2>
+    <p class="hintline" id="hint"></p>
+    <div id="deck" class="deck"></div>
+  </section>
+
+  <section class="night" id="drawn" hidden>
+    <h2>引いたカード</h2>
+    <div id="picks" class="picks"></div>
+    <div id="reading" aria-live="polite"></div>
+  </section>
+
+  <h2 style="margin-top:28px">22枚の図鑑</h2>
+  <p class="lead">絵を押すと、選んでいる項目の正位置と逆位置が読めます。</p>
+  <div id="codex" class="codex"></div>
+  <section class="card" id="codex-detail" hidden></section>
+  <p class="foot">絵はこの猫の大アルカナです。文章は、このサイト用に書いた読み方です。</p>
+</div>
+<script src="site.js"></script>
+<script src="tarot-readings.js"></script>
+<script src="tarot.js"></script>
+</body>
+</html>

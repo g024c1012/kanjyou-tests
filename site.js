@@ -7,6 +7,7 @@
     { href: "values.html", label: "価値観", match: /values\.html$/i },
     { href: "deep.html", label: "深掘り", match: /deep\.html$/i },
     { href: "state.html", label: "状態・資源", match: /state\.html$/i },
+    { href: "tarot.html", label: "タロット", match: /tarot\.html$/i },
   ];
   const path = location.pathname || "";
   const file = path.split("/").pop() || "index.html";
